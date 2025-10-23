@@ -1,16 +1,16 @@
 {
     "info": {
         "name": "Eazzy Backend API",
-        "description": "Authentication and user profile management API for Flutter mobile app",
-        "version": "1.0.0",
+        "description": "Simplified authentication and user profile management API for Flutter mobile app",
+        "version": "2.0.0",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "item": [
         {
-            "name": "Auth",
+            "name": "New Auth (Simplified)",
             "item": [
                 {
-                    "name": "Register",
+                    "name": "Basic Info (Create/Update)",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -21,22 +21,54 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass123\"\n}"
+                            "raw": "{\n  \"university_name\": \"MIT\",\n  \"fullname\": \"John Doe\",\n  \"faculty\": \"Computer Science\",\n  \"study_level\": \"Bachelor\",\n  \"language\": \"en\"\n}"
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/register",
+                            "raw": "{{base_url}}/api/auth/basic-info",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "register"
+                                "auth",
+                                "basic-info"
                             ]
                         }
                     }
                 },
                 {
-                    "name": "Verify Email",
+                    "name": "Basic Info (Update with Token)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"university_name\": \"Harvard\",\n  \"language\": \"es\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/basic-info",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "auth",
+                                "basic-info"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Email & Password (Create)",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -47,17 +79,79 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"email\": \"john@example.com\",\n  \"code\": \"123456\"\n}"
+                            "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass123\",\n  \"phone\": \"+1234567890\"\n}"
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/email/verify",
+                            "raw": "{{base_url}}/api/auth/email-password",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "email",
-                                "verify"
+                                "auth",
+                                "email-password"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Email & Password (Update with Token)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"newemail@example.com\",\n  \"password\": \"NewPass123\",\n  \"phone\": \"+9876543210\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/email-password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "auth",
+                                "email-password"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Learning Objectives",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"objectives\": [\n    \"Master web development\",\n    \"Learn cloud architecture\",\n    \"Improve leadership skills\",\n    \"Study machine learning\"\n  ]\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/learning-objectives",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "auth",
+                                "learning-objectives"
                             ]
                         }
                     }
@@ -77,20 +171,20 @@
                             "raw": "{\n  \"email\": \"john@example.com\"\n}"
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/email/resend",
+                            "raw": "{{base_url}}/api/auth/resend-verification-code",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "email",
-                                "resend"
+                                "auth",
+                                "resend-verification-code"
                             ]
                         }
                     }
                 },
                 {
-                    "name": "Login",
+                    "name": "Verify Email",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -101,70 +195,17 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass123\"\n}"
+                            "raw": "{\n  \"email\": \"john@example.com\",\n  \"code\": \"1234\"\n}"
                         },
                         "url": {
-                            "raw": "{{base_url}}/api/login",
+                            "raw": "{{base_url}}/api/auth/verify-email",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "api",
-                                "login"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Forgot Password",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"email\": \"john@example.com\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/password/forgot",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "password",
-                                "forgot"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Reset Password",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"email\": \"john@example.com\",\n  \"code\": \"123456\",\n  \"password\": \"NewPassword123\",\n  \"password_confirmation\": \"NewPassword123\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/password/reset",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "password",
-                                "reset"
+                                "auth",
+                                "verify-email"
                             ]
                         }
                     }
@@ -195,153 +236,6 @@
                             ]
                         }
                     }
-                },
-                {
-                    "name": "Set Basic Info",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            },
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{token}}"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"name\": \"Jane Doe\",\n  \"university_name\": \"MIT\",\n  \"faculty\": \"Computer Science\",\n  \"study_level\": \"Bachelor\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/profile/basic-info",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "profile",
-                                "basic-info"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Set Email & Password",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            },
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{token}}"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"email\": \"newemail@example.com\",\n  \"password\": \"NewPass123\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/profile/email-password",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "profile",
-                                "email-password"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Set Phone & Language",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            },
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{token}}"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"phone\": \"+1234567890\",\n  \"language\": \"en\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/profile/phone-language",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "profile",
-                                "phone-language"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Set Learning Objectives",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            },
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{token}}"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"objectives\": [\n    \"Master web development\",\n    \"Learn cloud architecture\",\n    \"Improve leadership skills\"\n  ]\n}"
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/api/profile/learning-objectives",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "profile",
-                                "learning-objectives"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Get Learning Objectives",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{token}}"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/api/profile/learning-objectives",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "api",
-                                "profile",
-                                "learning-objectives"
-                            ]
-                        }
-                    }
                 }
             ]
         }
@@ -349,7 +243,7 @@
     "variable": [
         {
             "key": "base_url",
-            "value": "http://localhost:8000",
+            "value": "http://localhost:8002",
             "type": "string"
         },
         {
