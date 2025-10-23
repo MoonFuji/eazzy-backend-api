@@ -41,13 +41,13 @@ check_docker() {
 start_dev() {
     print_status "Starting development environment..."
     check_docker
-    
+
     # Stop any existing containers
     docker-compose down 2>/dev/null || true
-    
+
     # Start with override file (development mode)
-    docker-compose -f docker-compose.yml -f docker-compose.override.yml up -d
-    
+    docker-compose -f docker-compose.yml -f docker-compose.override.yml up
+
     print_success "Development environment started!"
     print_status "App: http://localhost:8002"
     print_status "Database: localhost:5432"
