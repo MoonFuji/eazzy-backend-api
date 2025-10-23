@@ -1,0 +1,175 @@
+### Eazzy Backend API Auth Testing
+### Base URL - Update this to match your server
+@baseUrl = http://localhost:8002/api
+
+### Variables for testing
+@email = teest@example.com
+@password = password123
+@name = Test User
+@token = 
+
+### 1. REGISTER USER
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+    "name": "{{name}}",
+    "email": "{{email}}",
+    "password": "{{password}}"
+}
+
+### 2. LOGIN (will fail if email not verified)
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "{{password}}"
+}
+
+### 3. RESEND EMAIL VERIFICATION CODE
+POST {{baseUrl}}/email/resend
+Content-Type: application/json
+
+{
+    "email": "{{email}}"
+}
+
+### 4. EMAIL VERIFICATION WITH CODE
+### Replace {code} with the 4-digit code from email (or use 1234 for dev bypass)
+POST {{baseUrl}}/email/verify
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "code": "1234"
+}
+
+### 5. LOGIN AFTER EMAIL VERIFICATION
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "{{password}}"
+}
+
+### 6. GET CURRENT USER (requires authentication)
+### Copy the token from login response and paste it above in @token variable
+GET {{baseUrl}}/user
+Authorization: Bearer {{token}}
+
+### 7. PASSWORD RESET - REQUEST CODE
+POST {{baseUrl}}/password/forgot
+Content-Type: application/json
+
+{
+    "email": "{{email}}"
+}
+
+### 8. PASSWORD RESET - RESET WITH CODE
+### Replace {code} with the 6-digit code from email
+POST {{baseUrl}}/password/reset
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "code": "123456",
+    "password": "newpassword123",
+    "password_confirmation": "newpassword123"
+}
+
+### 9. LOGIN WITH NEW PASSWORD
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "newpassword123"
+}
+
+### 10. TEST INVALID LOGIN
+POST {{baseUrl}}/login
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "password": "wrongpassword"
+}
+
+### 11. TEST REGISTER WITH EXISTING EMAIL
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+    "name": "Another User",
+    "email": "{{email}}",
+    "password": "password123"
+}
+
+### 12. TEST REGISTER WITH INVALID DATA
+POST {{baseUrl}}/register
+Content-Type: application/json
+
+{
+    "name": "",
+    "email": "invalid-email",
+    "password": "123"
+}
+
+### 13. TEST PASSWORD RESET WITH INVALID EMAIL
+POST {{baseUrl}}/password/forgot
+Content-Type: application/json
+
+{
+    "email": "nonexistent@example.com"
+}
+
+### 14. TEST PASSWORD RESET WITH INVALID CODE
+POST {{baseUrl}}/password/reset
+Content-Type: application/json
+
+{
+    "email": "{{email}}",
+    "code": "000000",
+    "password": "newpassword123",
+    "password_confirmation": "newpassword123"
+}
+
+### 15. TEST ACCESS PROTECTED ROUTE WITHOUT TOKEN
+GET {{baseUrl}}/user
+
+### 16. TEST ACCESS PROTECTED ROUTE WITH INVALID TOKEN
+GET {{baseUrl}}/user
+Authorization: Bearer invalid-token-here
+
+### 17. LOGOUT (revoke all tokens)
+### Note: Laravel Sanctum doesn't have a built-in logout endpoint
+### Tokens are automatically revoked when password is reset
+### You can implement a custom logout endpoint if needed
+
+### ============================================
+### TESTING WORKFLOW:
+### ============================================
+### 1. Start with Register (endpoint #1)
+### 2. Try Login - should fail with "Email not verified" (endpoint #2)
+### 3. Resend verification code (endpoint #3)
+### 4. Check your email for 6-digit code and use endpoint #4
+### 5. Login again - should succeed (endpoint #5)
+### 6. Copy token from login response and test protected route (endpoint #6)
+### 7. Test password reset flow (endpoints #7-8)
+### 8. Login with new password (endpoint #9)
+### 9. Test various error scenarios (endpoints #10-16)
+
+### ============================================
+### NOTES:
+### ============================================
+### - Email verification uses 4-digit codes in development, 6-digit in production
+### - Password reset codes are 6-digit numbers sent via email
+### - All tokens are revoked when password is reset (single token policy)
+### - Throttling is enabled on sensitive endpoints
+### - The app uses Laravel Sanctum for API authentication
+### - Redis is used for caching verification codes
+### - DEVELOPMENT BYPASS: Use code "1234" for any user in local/dev environment
+### - Update @baseUrl to match your server URL
+### - Replace {code} with actual codes from emails (or use 1234 for dev)

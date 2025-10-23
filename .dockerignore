@@ -1,0 +1,61 @@
+# Docker ignore file for faster builds
+# Exclude development files from build context
+
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# Documentation
+README.md
+docs/
+*.md
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+storage/logs/*
+
+# Cache
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+
+# Vendor (handled by volume)
+vendor/
+
+# Node modules (if added later)
+node_modules/
+npm-debug.log*
+
+# Test files
+tests/
+phpunit.xml
+
+# Environment files (use .env.example)
+.env
+.env.local
+.env.*.local
+
+# Build artifacts
+public/hot
+public/storage
+public/build
+
+# Temporary files
+tmp/
+temp/
