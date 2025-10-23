@@ -46,7 +46,7 @@ class UserController extends Controller
     }
 
     /**
-     * Set basic info (name, university, faculty, study_level)
+     * Set basic info (name, university, faculty, study_level, language)
      */
     public function setBasicInfo(Request $request): JsonResponse
     {
@@ -55,12 +55,13 @@ class UserController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        $data      = $request->only(['name', 'university_name', 'faculty', 'study_level']);
+        $data      = $request->only(['name', 'university_name', 'faculty', 'study_level', 'language']);
         $validator = Validator::make($data, [
             'name'            => ['nullable', 'string', 'max:255'],
             'university_name' => ['nullable', 'string', 'max:255'],
             'faculty'         => ['nullable', 'string', 'max:255'],
             'study_level'     => ['nullable', 'string', 'max:255'],
+            'language'        => ['nullable', 'string', 'max:10'],
         ]);
 
         if ($validator->fails()) {
@@ -78,7 +79,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Basic info updated successfully.',
-            'user'    => $user->only(['id', 'name', 'university_name', 'faculty', 'study_level']),
+            'user'    => $user->only(['id', 'name', 'university_name', 'faculty', 'study_level', 'language']),
         ]);
     }
 

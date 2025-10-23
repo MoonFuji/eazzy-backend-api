@@ -4,19 +4,16 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('register', [AuthController::class, 'register']);
-Route::post('login', [AuthController::class, 'login']);
-Route::post('email/verify', [AuthController::class, 'verifyEmail'])->middleware('throttle:6,1');
-Route::post('email/resend', [AuthController::class, 'resendVerificationCode'])->middleware('throttle:5,1');
-Route::post('password/forgot', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
-Route::post('password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
+// Simplified authentication endpoints
+Route::post('auth/basic-info', [AuthController::class, 'basicInfo']);
+Route::post('auth/email-password', [AuthController::class, 'emailPassword']);
+Route::post('auth/learning-objectives', [AuthController::class, 'learningObjectives'])->middleware('auth:sanctum');
 
-// Profile endpoints (authenticated)
+// Email verification endpoints
+Route::post('auth/resend-verification-code', [AuthController::class, 'resendVerificationCode'])->middleware('throttle:5,1');
+Route::post('auth/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:6,1');
+
+// User profile endpoints (authenticated)
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('user', [UserController::class, 'show']);
-    Route::post('profile/basic-info', [UserController::class, 'setBasicInfo']);
-    Route::post('profile/email-password', [UserController::class, 'setEmailPassword']);
-    Route::post('profile/phone-language', [UserController::class, 'setPhoneLanguage']);
-    Route::post('profile/learning-objectives', [UserController::class, 'setLearningObjectives']);
-    Route::get('profile/learning-objectives', [UserController::class, 'getLearningObjectives']);
 });
