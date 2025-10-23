@@ -10,6 +10,33 @@
             "name": "New Auth (Simplified)",
             "item": [
                 {
+                    "name": "Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "auth",
+                                "login"
+                            ]
+                        }
+                    }
+                },
+                {
                     "name": "Basic Info (Create/Update)",
                     "request": {
                         "method": "POST",
@@ -79,7 +106,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass123\",\n  \"phone\": \"+1234567890\"\n}"
+                            "raw": "{\n  \"email\": \"john@example.com\",\n  \"password\": \"SecurePass123\",\n  \"phone\": \"+1234567890\",\n  \"language\": \"en\"\n}"
                         },
                         "url": {
                             "raw": "{{base_url}}/api/auth/email-password",
@@ -110,7 +137,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"email\": \"newemail@example.com\",\n  \"password\": \"NewPass123\",\n  \"phone\": \"+9876543210\"\n}"
+                            "raw": "{\n  \"email\": \"newemail@example.com\",\n  \"password\": \"NewPass123\",\n  \"phone\": \"+9876543210\",\n  \"language\": \"fr\"\n}"
                         },
                         "url": {
                             "raw": "{{base_url}}/api/auth/email-password",

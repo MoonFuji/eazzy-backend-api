@@ -5,6 +5,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Simplified authentication endpoints
+Route::post('auth/login', [AuthController::class, 'login']);
 Route::post('auth/basic-info', [AuthController::class, 'basicInfo']);
 Route::post('auth/email-password', [AuthController::class, 'emailPassword']);
 Route::post('auth/learning-objectives', [AuthController::class, 'learningObjectives'])->middleware('auth:sanctum');

@@ -16,7 +16,36 @@ Base URL: `/api`
 
 ## New Simplified Authentication Endpoints
 
-### 1. Basic Info Endpoint
+### 1. Login Endpoint
+- **POST** `/auth/login`
+- **Body**:
+  ```json
+  {
+    "email": "string (required, email format)",
+    "password": "string (required)"
+  }
+  ```
+- **Response 200**:
+  ```json
+  {
+    "token": "string (Sanctum token)",
+    "user": {
+      "id": "number",
+      "name": "string",
+      "email": "string",
+      "university_name": "string or null",
+      "faculty": "string or null",
+      "study_level": "string or null",
+      "phone": "string or null",
+      "language": "string or null"
+    }
+  }
+  ```
+- **Errors**: 401 invalid credentials, 403 email not verified, 422 validation errors
+
+---
+
+### 2. Basic Info Endpoint
 - **POST** `/auth/basic-info`
 - **Dual Mode**: Works for both authenticated and unauthenticated users
 - **Body** (if unauthenticated - all required):
@@ -71,7 +100,7 @@ Base URL: `/api`
 
 ---
 
-### 2. Email & Password Endpoint
+### 3. Email & Password Endpoint
 - **POST** `/auth/email-password`
 - **Dual Mode**: Works for both authenticated and unauthenticated users
 - **Body** (if unauthenticated - email and password required):
@@ -79,7 +108,8 @@ Base URL: `/api`
   {
     "email": "string (required, email format)",
     "password": "string (required, min 8)",
-    "phone": "string (optional, max:20)"
+    "phone": "string (optional, max:20)",
+    "language": "string (optional, max:10)"
   }
   ```
 - **Body** (if authenticated - all optional):
@@ -87,29 +117,32 @@ Base URL: `/api`
   {
     "email": "string (optional)",
     "password": "string (optional, min 8)",
-    "phone": "string (optional)"
+    "phone": "string (optional)",
+    "language": "string (optional)"
   }
   ```
 - **Response 200** (authenticated update):
   ```json
   {
-    "message": "Email, password, and phone updated successfully.",
+    "message": "Email, password, phone, and language updated successfully. Verification code sent to your email.",
     "user": {
       "id": "number",
       "email": "string",
-      "phone": "string"
+      "phone": "string",
+      "language": "string"
     }
   }
   ```
 - **Response 201** (unauthenticated create):
   ```json
   {
-    "message": "User created successfully.",
+    "message": "User created successfully. Please check your email for verification code.",
     "token": "string (Sanctum token)",
     "user": {
       "id": "number",
       "email": "string",
-      "phone": "string"
+      "phone": "string",
+      "language": "string"
     }
   }
   ```
@@ -207,13 +240,14 @@ All profile endpoints require authentication: `Authorization: Bearer <token>`
 ## Authentication Flow
 
 ### Authentication Flow:
-1. **Create User**: Use `/auth/basic-info` or `/auth/email-password` (unauthenticated)
-2. **Receive Token**: Token is returned immediately upon user creation
-3. **Auto Email Verification**: If using `/auth/email-password`, verification code is sent automatically
-4. **Resend Code** (if needed): Use `/auth/resend-verification-code`
-5. **Verify Email**: Use `/auth/verify-email` with 4-digit code (or `1234` in dev)
-6. **Set Learning Objectives**: Use `/auth/learning-objectives` with token
-7. **Update Profile**: Use any endpoint with token for updates
+1. **Login** (if user exists): Use `/auth/login` with email/password
+2. **Create User**: Use `/auth/basic-info` or `/auth/email-password` (unauthenticated)
+3. **Receive Token**: Token is returned immediately upon login/creation
+4. **Auto Email Verification**: If using `/auth/email-password`, verification code is sent automatically
+5. **Resend Code** (if needed): Use `/auth/resend-verification-code`
+6. **Verify Email**: Use `/auth/verify-email` with 4-digit code (or `1234` in dev)
+7. **Set Learning Objectives**: Use `/auth/learning-objectives` with token
+8. **Update Profile**: Use any endpoint with token for updates
 
 ### Example Flow:
 ```bash

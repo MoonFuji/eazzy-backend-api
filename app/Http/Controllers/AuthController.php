@@ -22,11 +22,55 @@ class AuthController extends Controller
         return str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
     }
     /**
-     * Basic Info Endpoint
-     * Either receives auth token or creates user and returns auth token
-     * Fields: university_name, fullname, faculty, study_level, language
+     * Login Endpoint
      */
-    public function basicInfo(Request $request): JsonResponse
+    public function login(Request $request): JsonResponse
+    {
+        $data = $request->only(['email', 'password']);
+        
+        $validator = Validator::make($data, [
+            'email'    => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422);
+        }
+
+        $user = User::where('email', $data['email'])->first();
+
+        if (!$user || !Hash::check($data['password'], $user->password)) {
+            LoggingService::logSecurityEvent('login_failed', [
+                'email'  => $data['email'],
+                'reason' => 'invalid_credentials',
+            ]);
+            return response()->json(['message' => 'Invalid credentials'], 401);
+        }
+
+        if (!$user->hasVerifiedEmail()) {
+            LoggingService::logSecurityEvent('login_failed', [
+                'user_id' => $user->id,
+                'email'   => $user->email,
+                'reason'  => 'email_not_verified',
+            ]);
+            return response()->json(['message' => 'Email not verified.'], 403);
+        }
+
+        $user->tokens()->delete();
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        LoggingService::logAuthEvent('user_logged_in', [
+            'user_id' => $user->id,
+            'email'   => $user->email,
+        ]);
+
+        return response()->json([
+            'token' => $token, 
+            'user' => $user->only(['id', 'name', 'email', 'university_name', 'faculty', 'study_level', 'phone', 'language'])
+        ]);
+    }
+
+    /**
     {
         // Check for authentication manually since this endpoint works both ways
         $user = null;
@@ -115,13 +159,14 @@ class AuthController extends Controller
         }
         
         if ($user) {
-            // Authenticated: update email and password
-            $data = $request->only(['email', 'password', 'phone']);
+            // Authenticated: update email and password + send verification email
+            $data = $request->only(['email', 'password', 'phone', 'language']);
             
             $validator = Validator::make($data, [
                 'email'    => ['nullable', 'email', 'max:255', 'unique:users,email,' . $user->id],
                 'password' => ['nullable', 'string', 'min:8'],
                 'phone'    => ['nullable', 'string', 'max:20'],
+                'language' => ['nullable', 'string', 'max:10'],
             ]);
 
             if ($validator->fails()) {
@@ -138,9 +183,26 @@ class AuthController extends Controller
             if ($data['phone'] ?? null) {
                 $updateData['phone'] = $data['phone'];
             }
+            if ($data['language'] ?? null) {
+                $updateData['language'] = $data['language'];
+            }
 
             if (count($updateData) > 0) {
                 $user->update($updateData);
+            }
+
+            // Always send verification code if email is provided
+            if ($data['email'] ?? null) {
+                $code = $this->generateCode();
+                $hashedCode = Hash::make($code);
+
+                $cacheKey = "email_verification:{$user->email}";
+                Cache::put($cacheKey, [
+                    'hashed_code' => $hashedCode,
+                    'user_id' => $user->id,
+                ], now()->addMinutes($this->codeTtlMinutes()));
+
+                $user->notify(new EmailVerificationCode($code, $this->codeTtlMinutes()));
             }
 
             LoggingService::logAuthEvent('user_email_password_updated', [
@@ -148,18 +210,19 @@ class AuthController extends Controller
             ]);
 
             return response()->json([
-                'message' => 'Email, password, and phone updated successfully.',
-                'user'    => $user->only(['id', 'email', 'phone']),
+                'message' => 'Email, password, phone, and language updated successfully. Verification code sent to your email.',
+                'user'    => $user->only(['id', 'email', 'phone', 'language']),
             ]);
         }
 
         // Unauthenticated: create user and return token
-        $data = $request->only(['email', 'password', 'phone']);
+        $data = $request->only(['email', 'password', 'phone', 'language']);
         
         $validator = Validator::make($data, [
             'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
             'phone'    => ['nullable', 'string', 'max:20'],
+            'language' => ['nullable', 'string', 'max:10'],
         ]);
 
         if ($validator->fails()) {
@@ -170,6 +233,7 @@ class AuthController extends Controller
             'email'    => $data['email'],
             'password' => Hash::make($data['password']),
             'phone'    => $data['phone'] ?? null,
+            'language' => $data['language'] ?? null,
         ]);
 
         // Send verification code automatically
@@ -195,7 +259,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'User created successfully. Please check your email for verification code.',
             'token'   => $token,
-            'user'    => $user->only(['id', 'email', 'phone']),
+            'user'    => $user->only(['id', 'email', 'phone', 'language']),
         ], 201);
     }
 
