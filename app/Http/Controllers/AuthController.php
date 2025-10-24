@@ -71,6 +71,9 @@ class AuthController extends Controller
     }
 
     /**
+     * basic info
+     */
+    public function basicInfo(Request $request): JsonResponse
     {
         // Check for authentication manually since this endpoint works both ways
         $user = null;
