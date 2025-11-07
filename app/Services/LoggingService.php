@@ -2,9 +2,10 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Log;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class LoggingService
 {
@@ -15,7 +16,7 @@ class LoggingService
     {
         $endTime = microtime(true);
         $duration = $startTime ? round(($endTime - $startTime) * 1000, 2) : null;
-        
+
         $logData = [
             'method' => $request->method(),
             'url' => $request->fullUrl(),
@@ -48,6 +49,18 @@ class LoggingService
         ], $data);
 
         Log::channel('auth')->info("Auth Event: {$event}", $logData);
+
+        try {
+            ActivityLog::create([
+                'user_id'    => $data['user_id'] ?? Auth::id(),
+                'action'     => $event,
+                'metadata'   => $logData,
+                'ip'         => $logData['ip'] ?? null,
+                'user_agent' => $logData['user_agent'] ?? null,
+            ]);
+        } catch (\Throwable $e) {
+            // Intentionally swallow logging failures
+        }
     }
 
     /**
@@ -63,6 +76,18 @@ class LoggingService
         ], $data);
 
         Log::channel('security')->warning("Security Event: {$event}", $logData);
+
+        try {
+            ActivityLog::create([
+                'user_id'    => $data['user_id'] ?? Auth::id(),
+                'action'     => $event,
+                'metadata'   => $logData,
+                'ip'         => $logData['ip'] ?? null,
+                'user_agent' => $logData['user_agent'] ?? null,
+            ]);
+        } catch (\Throwable $e) {
+            // Intentionally swallow logging failures
+        }
     }
 
     /**
@@ -100,7 +125,7 @@ class LoggingService
     private static function maskSensitiveHeaders(array $headers): array
     {
         $sensitiveHeaders = ['authorization', 'cookie', 'x-api-key'];
-        
+
         foreach ($sensitiveHeaders as $header) {
             if (isset($headers[$header])) {
                 $headers[$header] = ['***MASKED***'];
@@ -116,7 +141,7 @@ class LoggingService
     private static function maskSensitiveData(array $data): array
     {
         $sensitiveFields = ['password', 'password_confirmation', 'token', 'code'];
-        
+
         foreach ($sensitiveFields as $field) {
             if (isset($data[$field])) {
                 $data[$field] = '***MASKED***';

@@ -14,8 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'log.api' => \App\Http\Middleware\LogApiRequests::class,
+            'device.session' => \App\Http\Middleware\EnsureDeviceSessionIsValid::class,
+            'admin.only' => \App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);
-        
+
         // Override the default auth middleware
         $middleware->replace(\Illuminate\Auth\Middleware\Authenticate::class, \App\Http\Middleware\Authenticate::class);
     })
