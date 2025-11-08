@@ -2,9 +2,12 @@
 namespace Tests\Feature\Catalog;
 
 use App\Http\Middleware\EnsureDeviceSessionIsValid;
+use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonResource;
 use App\Models\Module;
+use App\Models\Offer;
+use App\Models\StudentProgress;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -147,6 +150,141 @@ class ModuleCatalogTest extends TestCase
 
         $this->actingAs($student, 'sanctum')
             ->getJson(route('catalog.lessons.show', ['lesson' => $lesson->id]))
+            ->assertNotFound();
+    }
+
+    public function test_student_can_list_enrolled_modules(): void
+    {
+        $student   = User::factory()->create();
+        $published = Module::factory()->create(['title' => 'Finance Basics', 'is_published' => true]);
+        $hidden    = Module::factory()->create(['title' => 'Draft Module', 'is_published' => false]);
+
+        Enrollment::factory()->create([
+            'user_id'     => $student->id,
+            'module_id'   => $published->id,
+            'enrolled_at' => now()->subDay(),
+        ]);
+
+        Enrollment::factory()->create([
+            'user_id'   => $student->id,
+            'module_id' => $hidden->id,
+        ]);
+
+        $data = $this->actingAs($student, 'sanctum')
+            ->getJson(route('catalog.modules.mine'))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertCount(1, $data);
+        $this->assertSame('Finance Basics', $data[0]['title']);
+    }
+
+    public function test_recent_module_prefers_latest_progress_record(): void
+    {
+        $student = User::factory()->create();
+        $module  = Module::factory()->create(['is_published' => true]);
+        $lesson1 = Lesson::factory()->create(['module_id' => $module->id, 'is_published' => true]);
+        $lesson2 = Lesson::factory()->create(['module_id' => $module->id, 'is_published' => true]);
+
+        Enrollment::factory()->create([
+            'user_id'   => $student->id,
+            'module_id' => $module->id,
+        ]);
+
+        StudentProgress::factory()->create([
+            'user_id'        => $student->id,
+            'lesson_id'      => $lesson2->id,
+            'last_viewed_at' => now(),
+        ]);
+
+        $payload = $this->actingAs($student, 'sanctum')
+            ->getJson(route('catalog.modules.recent'))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertSame($module->id, $payload['module']['id']);
+        $this->assertSame($lesson2->id, $payload['last_lesson']['id']);
+    }
+
+    public function test_recent_module_falls_back_to_latest_enrollment(): void
+    {
+        $student = User::factory()->create();
+        $module  = Module::factory()->create(['is_published' => true]);
+
+        Enrollment::factory()->create([
+            'user_id'     => $student->id,
+            'module_id'   => $module->id,
+            'enrolled_at' => now(),
+        ]);
+
+        $payload = $this->actingAs($student, 'sanctum')
+            ->getJson(route('catalog.modules.recent'))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertSame($module->id, $payload['module']['id']);
+        $this->assertArrayHasKey('last_lesson', $payload);
+    }
+
+    public function test_recent_module_returns_no_content_when_nothing_available(): void
+    {
+        $student = User::factory()->create();
+
+        $this->actingAs($student, 'sanctum')
+            ->getJson(route('catalog.modules.recent'))
+            ->assertNoContent();
+    }
+
+    public function test_student_can_fetch_purchasable_offers_for_module(): void
+    {
+        $student = User::factory()->create();
+
+        $module = Module::factory()->create([
+            'is_published' => true,
+            'level'        => 'first_year',
+            'semester'     => Offer::SEMESTER_FIRST,
+        ]);
+
+        $semesterOffer = Offer::create([
+            'name'        => 'First Year - First Semester',
+            'level'       => 'first_year',
+            'offer_type'  => Offer::TYPE_SEMESTER,
+            'semester'    => Offer::SEMESTER_FIRST,
+            'price_cents' => 15000,
+        ]);
+
+        $annualOffer = Offer::create([
+            'name'        => 'First Year - Annual',
+            'level'       => 'first_year',
+            'offer_type'  => Offer::TYPE_ANNUAL,
+            'price_cents' => 28000,
+        ]);
+
+        $module->offers()->attach([$semesterOffer->id, $annualOffer->id]);
+
+        $data = $this->actingAs($student, 'sanctum')
+            ->getJson(route('catalog.modules.offers', ['module' => $module->id]))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertCount(2, $data);
+        $this->assertEqualsCanonicalizing(
+            [$semesterOffer->id, $annualOffer->id],
+            array_column($data, 'id')
+        );
+
+        $semesterPayload = collect($data)->firstWhere('id', $semesterOffer->id);
+        $this->assertSame('semester', $semesterPayload['type']);
+        $this->assertSame('first', $semesterPayload['semester']);
+    }
+
+    public function test_offers_endpoint_requires_published_module(): void
+    {
+        $student = User::factory()->create();
+        $module  = Module::factory()->create(['is_published' => false]);
+
+        $this->actingAs($student, 'sanctum')
+            ->getJson(route('catalog.modules.offers', ['module' => $module->id]))
             ->assertNotFound();
     }
 }

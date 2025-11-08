@@ -265,6 +265,164 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "Catalog & Offers",
+            "item": [
+                {
+                    "name": "List Published Modules",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/catalog/modules?level=first_year&tag=finance&include_lessons=false",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "catalog",
+                                "modules"
+                            ],
+                            "query": [
+                                {
+                                    "key": "level",
+                                    "value": "first_year"
+                                },
+                                {
+                                    "key": "tag",
+                                    "value": "finance"
+                                },
+                                {
+                                    "key": "include_lessons",
+                                    "value": "false"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Module Detail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/catalog/modules/{{module_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "catalog",
+                                "modules",
+                                "{{module_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Module Offers",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/catalog/modules/{{module_id}}/offers",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "catalog",
+                                "modules",
+                                "{{module_id}}",
+                                "offers"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "My Modules",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/catalog/my-modules",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "catalog",
+                                "my-modules"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Recent Module",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/catalog/modules/recent",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "catalog",
+                                "modules",
+                                "recent"
+                            ]
+                        }
+                    }
+                }
+            ]
         }
     ],
     "variable": [
@@ -276,6 +434,11 @@
         {
             "key": "token",
             "value": "",
+            "type": "string"
+        },
+        {
+            "key": "module_id",
+            "value": "1",
             "type": "string"
         }
     ]

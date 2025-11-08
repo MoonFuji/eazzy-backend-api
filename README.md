@@ -9,6 +9,9 @@ A Laravel API backend with authentication, email verification, and password rese
 - **Password Reset**: Secure code-based password reset
 - **Redis Caching**: Fast verification code storage
 - **Docker**: Containerized development and production environments
+- **Catalog Management**: Modules → lessons → resources with admin authoring tooling
+- **Student Catalog**: Published module browsing, enrollments, recent progress, and offer discovery
+- **Offers & Seeding**: Semester/annual bundles generated per level with strong seed data for testing
 - **API Documentation**: Complete API documentation for Flutter integration
 
 ## Quick Start
@@ -47,18 +50,29 @@ A Laravel API backend with authentication, email verification, and password rese
 
 ## API Endpoints
 
-### Authentication
-- `POST /api/register` - User registration
-- `POST /api/login` - User login
-- `GET /api/user` - Get current user (protected)
+### Authentication & Profile
+- `POST /api/auth/login`
+- `POST /api/auth/basic-info`
+- `POST /api/auth/email-password`
+- `POST /api/auth/learning-objectives`
+- `POST /api/auth/resend-verification-code`
+- `POST /api/auth/verify-email`
+- `GET /api/user`
 
-### Email Verification
-- `POST /api/email/verify` - Verify email with code
-- `POST /api/email/resend` - Resend verification code
+### Catalog (Students)
+- `GET /api/catalog/modules`
+- `GET /api/catalog/modules/{module}`
+- `GET /api/catalog/modules/{module}/offers`
+- `GET /api/catalog/my-modules`
+- `GET /api/catalog/modules/recent`
+- `GET /api/catalog/lessons/{lesson}`
 
-### Password Reset
-- `POST /api/password/forgot` - Request reset code
-- `POST /api/password/reset` - Reset password with code
+### Admin Authoring
+- `GET /api/admin/modules`
+- `POST /api/admin/modules`
+- `PATCH /api/admin/modules/{module}`
+- `DELETE /api/admin/modules/{module}`
+- Nested lesson/resource endpoints under `/api/admin/modules/{module}/lessons`
 
 ## Development Environment
 
@@ -85,6 +99,12 @@ REDIS_PORT=6379
 - `./:/var/www/html` - Project files (instant changes)
 - `vendor:/var/www/html/vendor` - Composer dependencies
 - `composer_cache:/var/www/html/.composer` - Composer cache
+
+## Seed Data
+
+- Run `docker exec eazzy_backend-app-1 php artisan migrate:fresh --seed` for a curated dataset.
+- Creates `first_year` semester catalogue (10 modules, priced offers), plus additional demo modules across other levels.
+- Demo accounts: `admin@example.com`, `professor@example.com`, `student@example.com` (password `password`).
 
 ## Testing
 
@@ -126,6 +146,7 @@ Complete API documentation is available in `docs/api.md` with:
 - Authentication flows
 - Error handling
 - Security features
+- Module/offer reference and up-to-date Postman collections (see `docs/catalog-module-endpoints.md` and `docs/postman_collection.json`).
 
 ## Security Features
 

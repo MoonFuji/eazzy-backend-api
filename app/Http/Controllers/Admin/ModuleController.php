@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
@@ -7,6 +6,7 @@ use App\Http\Requests\Admin\StoreModuleRequest;
 use App\Http\Requests\Admin\UpdateModuleRequest;
 use App\Http\Resources\ModuleResource;
 use App\Models\Module;
+use App\Models\Offer;
 use App\Support\SlugGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,13 +21,13 @@ class ModuleController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->string('search');
-            $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")
-                ->orWhere('subtitle', 'like', "%{$search}%"));
+            $query->where(fn($q) => $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('subtitle', 'like', "%{$search}%"));
         }
 
         if ($request->filled('tag')) {
             $tags = collect(explode(',', $request->string('tag')))
-                ->map(fn ($tag) => mb_strtolower(trim($tag)))
+                ->map(fn($tag) => mb_strtolower(trim($tag)))
                 ->filter()
                 ->values();
 
@@ -40,7 +40,10 @@ class ModuleController extends Controller
             $query->where('is_published', $request->boolean('is_published'));
         }
 
-        $query->with(['lessons' => fn ($q) => $q->orderBy('order_index')]);
+        $query->with([
+            'lessons' => fn($q) => $q->orderBy('order_index'),
+            'offers',
+        ]);
 
         $modules = $query->paginate($request->integer('per_page', 15))->withQueryString();
 
@@ -52,8 +55,8 @@ class ModuleController extends Controller
         $data = $request->validated();
 
         $data['order_index'] = $data['order_index'] ?? $this->nextOrderIndex();
-        $data['slug'] = $data['slug'] ?? SlugGenerator::generate('modules', $data['title']);
-        $data['tags'] = $this->normaliseTags($data['tags'] ?? []);
+        $data['slug']        = $data['slug'] ?? SlugGenerator::generate('modules', $data['title']);
+        $data['tags']        = $this->normaliseTags($data['tags'] ?? []);
 
         if (($data['is_published'] ?? false) && empty($data['published_at'])) {
             $data['published_at'] = now();
@@ -63,10 +66,19 @@ class ModuleController extends Controller
             $data['published_at'] = null;
         }
 
-        $module = Module::create($data)->fresh([
-            'lessons' => fn ($lessonQuery) => $lessonQuery
+        $offerIdsProvided = array_key_exists('offer_ids', $data);
+        $offerIds         = $offerIdsProvided ? ($data['offer_ids'] ?? []) : null;
+        unset($data['offer_ids']);
+
+        $module = Module::create($data);
+
+        $this->syncModuleOffers($module, $offerIdsProvided ? $offerIds : null);
+
+        $module->load([
+            'lessons' => fn($lessonQuery) => $lessonQuery
                 ->orderBy('order_index')
-                ->with(['resources' => fn ($resourceQuery) => $resourceQuery->orderBy('order_index')]),
+                ->with(['resources' => fn($resourceQuery) => $resourceQuery->orderBy('order_index')]),
+            'offers',
         ]);
 
         return (new ModuleResource($module))
@@ -77,11 +89,12 @@ class ModuleController extends Controller
     public function show(Module $module): ModuleResource
     {
         $module->load([
-            'lessons' => fn ($lessonQuery) => $lessonQuery
+            'lessons' => fn($lessonQuery) => $lessonQuery
                 ->orderBy('order_index')
                 ->with([
-                    'resources' => fn ($resourceQuery) => $resourceQuery->orderBy('order_index'),
+                    'resources' => fn($resourceQuery) => $resourceQuery->orderBy('order_index'),
                 ]),
+            'offers',
         ]);
 
         return new ModuleResource($module);
@@ -109,12 +122,26 @@ class ModuleController extends Controller
             $data['order_index'] = $this->nextOrderIndex();
         }
 
+        $offerIdsProvided = array_key_exists('offer_ids', $data);
+        $offerIds         = $offerIdsProvided ? ($data['offer_ids'] ?? []) : null;
+        unset($data['offer_ids']);
+
         $module->update($data);
 
+        $levelChanged    = $module->wasChanged('level');
+        $semesterChanged = $module->wasChanged('semester');
+
+        if ($offerIdsProvided) {
+            $module->offers()->sync($offerIds);
+        } elseif ($levelChanged || $semesterChanged || $module->offers()->count() === 0) {
+            $this->syncModuleOffers($module);
+        }
+
         return new ModuleResource($module->fresh([
-            'lessons' => fn ($lessonQuery) => $lessonQuery
+            'lessons' => fn($lessonQuery) => $lessonQuery
                 ->orderBy('order_index')
-                ->with(['resources' => fn ($resourceQuery) => $resourceQuery->orderBy('order_index')]),
+                ->with(['resources' => fn($resourceQuery) => $resourceQuery->orderBy('order_index')]),
+            'offers',
         ]));
     }
 
@@ -122,7 +149,7 @@ class ModuleController extends Controller
     {
         $module->delete();
 
-        return response()->noContent();
+        return response()->json(null, Response::HTTP_NO_CONTENT);
     }
 
     private function nextOrderIndex(): int
@@ -134,11 +161,55 @@ class ModuleController extends Controller
     {
         $normalised = collect($tags)
             ->filter()
-            ->map(fn ($tag) => mb_strtolower(trim((string) $tag)))
+            ->map(fn($tag) => mb_strtolower(trim((string) $tag)))
             ->unique()
             ->values()
             ->all();
 
         return $normalised;
+    }
+
+    private function syncModuleOffers(Module $module, ?array $offerIds = null): void
+    {
+        if (is_array($offerIds)) {
+            $module->offers()->sync($offerIds);
+
+            return;
+        }
+
+        $level    = $module->level;
+        $semester = $module->semester;
+
+        if (! $level || ! $semester) {
+            return;
+        }
+
+        $levelLabel    = ucfirst(str_replace('_', ' ', $level));
+        $semesterLabel = ucfirst($semester);
+
+        $semesterOffer = Offer::firstOrCreate(
+            [
+                'level'      => $level,
+                'offer_type' => Offer::TYPE_SEMESTER,
+                'semester'   => $semester,
+            ],
+            [
+                'name'        => sprintf('%s - %s Semester', $levelLabel, $semesterLabel),
+                'price_cents' => 0,
+            ]
+        );
+
+        $annualOffer = Offer::firstOrCreate(
+            [
+                'level'      => $level,
+                'offer_type' => Offer::TYPE_ANNUAL,
+            ],
+            [
+                'name'        => sprintf('%s - Annual', $levelLabel),
+                'price_cents' => 0,
+            ]
+        );
+
+        $module->offers()->sync([$semesterOffer->id, $annualOffer->id]);
     }
 }

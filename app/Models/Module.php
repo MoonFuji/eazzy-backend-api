@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,18 +22,34 @@ class Module extends Model
         'order_index',
         'is_published',
         'published_at',
+        'semester',
     ];
 
     protected $casts = [
-        'tags' => 'array',
+        'tags'                       => 'array',
         'estimated_duration_minutes' => 'integer',
-        'order_index' => 'integer',
-        'is_published' => 'boolean',
-        'published_at' => 'datetime',
+        'order_index'                => 'integer',
+        'is_published'               => 'boolean',
+        'published_at'               => 'datetime',
     ];
 
     public function lessons()
     {
         return $this->hasMany(Lesson::class)->orderBy('order_index');
+    }
+
+    public function enrollments()
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
+    public function students()
+    {
+        return $this->belongsToMany(User::class, 'enrollments')->withTimestamps();
+    }
+
+    public function offers()
+    {
+        return $this->belongsToMany(Offer::class, 'offer_module')->withTimestamps();
     }
 }

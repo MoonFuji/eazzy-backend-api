@@ -25,6 +25,9 @@ Route::middleware(['auth:sanctum', 'device.session'])->group(function () {
 
     Route::prefix('catalog')->group(function (): void {
         Route::get('modules', [CatalogModuleController::class, 'index'])->name('catalog.modules.index');
+        Route::get('my-modules', [CatalogModuleController::class, 'myModules'])->name('catalog.modules.mine');
+        Route::get('modules/recent', [CatalogModuleController::class, 'recent'])->name('catalog.modules.recent');
+        Route::get('modules/{module}/offers', [CatalogModuleController::class, 'offers'])->name('catalog.modules.offers');
         Route::get('modules/{module}', [CatalogModuleController::class, 'show'])->name('catalog.modules.show');
         Route::get('lessons/{lesson}', [CatalogLessonController::class, 'show'])->name('catalog.lessons.show');
     });

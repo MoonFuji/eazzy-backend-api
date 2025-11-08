@@ -101,6 +101,11 @@ paths:
             type: integer
             minimum: 1
             maximum: 100
+        - in: query
+          name: include_lessons
+          schema:
+            type: boolean
+          description: When true, embeds published lessons/resources for each module.
       responses:
         '200':
           description: Paginated module listing.
@@ -108,6 +113,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PaginatedModuleResponse'
+  /api/catalog/my-modules:
+    get:
+      tags: [Catalog]
+      summary: List modules the authenticated student is enrolled in.
+      parameters:
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Paginated module listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedModuleResponse'
+        '401':
+          description: Unauthorized.
+  /api/catalog/modules/recent:
+    get:
+      tags: [Catalog]
+      summary: Fetch the most recently studied module for the current student.
+      responses:
+        '200':
+          description: Recent module detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecentModuleResponse'
+        '204':
+          description: No recent module available.
+        '401':
+          description: Unauthorized.
   /api/catalog/modules/{moduleId}:
     get:
       tags: [Catalog]
@@ -138,17 +178,21 @@ paths:
                 $ref: '#/components/schemas/Lesson'
         '403':
           description: Access denied.
-  /api/v1/offers:
+  /api/catalog/modules/{moduleId}/offers:
     get:
-      tags: [Offers]
-      summary: List available offers and packages.
+      tags: [Catalog]
+      summary: List offers that unlock the specified module.
+      parameters:
+        - $ref: '#/components/parameters/ModuleId'
       responses:
         '200':
-          description: Offer list.
+          description: Module-specific offer list.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OfferListResponse'
+                $ref: '#/components/schemas/OfferCollection'
+        '404':
+          description: Module not found or unavailable.
   /api/v1/payments/checkout:
     post:
       tags: [Payments]
@@ -545,6 +589,11 @@ components:
           type: string
         slug:
           type: string
+        level:
+          type: string
+        semester:
+          type: string
+          nullable: true
     Module:
       type: object
       properties:
@@ -561,6 +610,9 @@ components:
           type: string
           nullable: true
         level:
+          type: string
+          nullable: true
+        semester:
           type: string
           nullable: true
         tags:
@@ -592,6 +644,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LessonSummary'
+        offers:
+          type: array
+          description: Included when offers relationship is eager-loaded.
+          items:
+            $ref: '#/components/schemas/Offer'
     PaginatedModuleResponse:
       type: object
       properties:
@@ -601,6 +658,24 @@ components:
             $ref: '#/components/schemas/Module'
         meta:
           $ref: '#/components/schemas/PaginatedMeta'
+    RecentModuleResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          required: [module]
+          properties:
+            module:
+              $ref: '#/components/schemas/Module'
+            last_lesson:
+              oneOf:
+                - $ref: '#/components/schemas/LessonSummary'
+                - type: 'null'
+            last_viewed_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
     LessonSummary:
       type: object
       properties:
@@ -701,29 +776,44 @@ components:
         updated_at:
           type: string
           format: date-time
-    OfferListResponse:
+    Offer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        level:
+          type: string
+        type:
+          type: string
+          description: Offer category (`semester` or `annual`).
+        semester:
+          type: string
+          nullable: true
+        price_cents:
+          type: integer
+        modules_count:
+          type: integer
+          nullable: true
+        modules_titles:
+          type: array
+          items:
+            type: string
+          description: Simple list of module titles included in this offer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OfferCollection:
       type: object
       properties:
         data:
           type: array
           items:
             $ref: '#/components/schemas/Offer'
-    Offer:
-      type: object
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        code:
-          type: string
-        price:
-          type: number
-          format: float
-        duration_days:
-          type: integer
-        access_scope:
-          type: string
     PaymentCheckoutRequest:
       type: object
       required: [offer_id]

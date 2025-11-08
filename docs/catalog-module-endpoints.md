@@ -20,18 +20,21 @@ _Reference for module authoring (admin) and catalog browsing (students) after re
     "title": "Building Your First Budget",
     "subtitle": "Plan monthly finances",
     "description": "Step-by-step budgeting fundamentals",
-    "level": "beginner",
+    "level": "first_year",
+    "semester": "first",
     "tags": ["finance", "budget"],
     "estimated_duration_minutes": 90,
     "thumbnail_url": "https://cdn.example.com/thumbnails/budgeting.png",
     "order_index": 1,
-    "is_published": true
+    "is_published": true,
+    "offer_ids": [1, 2]
   }
   ```
 - Notes:
   - `slug` optional; generated from title when missing.
   - `published_at` defaults to `now()` when `is_published` true. Send `null` to unpublish.
   - Tags are normalised to lowercase unique strings.
+  - `offer_ids` lets admins explicitly attach the module to existing offers; omit to auto-link by level/semester.
 - Response `201 Created` returns the module with ordered lessons (empty initially).
 
 ### List Modules
@@ -109,12 +112,89 @@ Lessons belong directly to a module.
   - `search` → fuzzy match on title, subtitle, description.
   - `tag` → comma-separated list (all must match).
   - `per_page` → pagination size (default 15).
-- Response: paginated modules including lessons (published only) when eager loaded by default.
+- Optional: `include_lessons=true` returns each module with published lessons/resources; omit for lightweight cards.
+- Response: paginated Laravel paginator payload (`data`, `meta`) using lightweight module summaries unless `include_lessons` is set.
+
+### List My Modules (enrolled)
+- **GET** `/api/catalog/my-modules`
+- Returns modules for the authenticated student based on active enrollments (`status != revoked`).
+- Query params: `per_page` for pagination. Filters mirror admin tagging when needed via future iterations.
+- Response: paginated list of module summaries (no lessons inline).
+
+### Most Recent Module
+- **GET** `/api/catalog/modules/recent`
+- Chooses the latest `student_progress` record (by `last_viewed_at` / `updated_at`). Falls back to most recent enrollment if the student has not started any lessons.
+- Response `200` JSON payload:
+  ```json
+  {
+    "data": {
+      "module": {"id": 42, "title": "Finance Basics", "level": "beginner"},
+      "last_lesson": {"id": 99, "title": "Budget Kick-off"},
+      "last_viewed_at": "2025-11-08T16:28:00Z"
+    }
+  }
+  ```
+- Returns `204 No Content` when the student has no enrollments or progress history.
 
 ### Module Detail
 - **GET** `/api/catalog/modules/{module}`
 - Returns `404` if module is unpublished.
 - Body includes ordered published lessons and each lesson's resources.
+
+### Module Offers Catalogue
+- **GET** `/api/catalog/modules/{module}/offers`
+- Returns all purchasable offers that unlock the requested module. Semester bundles appear first, followed by annual plans.
+- Response example
+  ```json
+  {
+    "data": [
+      {
+        "id": 5,
+        "name": "First Year - First Semester",
+        "level": "first_year",
+        "type": "semester",
+        "semester": "first",
+        "price_cents": 18000,
+        "modules_count": 5,
+        "modules_titles": [
+          "Financial Foundations 101",
+          "Smart Budgeting Workshop",
+          "Savings Strategies for Students",
+          "Credit and Borrowing Essentials",
+          "Financial Tools Bootcamp"
+        ]
+      },
+      {
+        "id": 6,
+        "name": "First Year - Annual",
+        "level": "first_year",
+        "type": "annual",
+        "semester": null,
+        "price_cents": 32000,
+        "modules_count": 10,
+        "modules_titles": [
+          "Financial Foundations 101",
+          "Smart Budgeting Workshop",
+          "Savings Strategies for Students",
+          "Credit and Borrowing Essentials",
+          "Financial Tools Bootcamp",
+          "Investing Basics for New Earners",
+          "Risk Management and Insurance",
+          "Financial Planning Studio",
+          "Taxes and Compliance Basics",
+          "Entrepreneurial Finance Launchpad"
+        ]
+      }
+    ]
+  }
+  ```
+
+## Seeder Snapshot (November 2025)
+
+- `first_year` programme now includes ten curated modules (five per semester) with fully published lessons/resources.
+- Semester offers price at `18000` DZD; annual plan price at `32000` DZD for the same level.
+- Additional sample modules exist for `second_year`, `third_year`, and `adult_learning` to exercise filtering.
+- Test accounts remain: `admin@example.com`, `professor@example.com`, `student@example.com` (`password`).
 
 ### Lesson Detail
 - **GET** `/api/catalog/lessons/{lesson}`

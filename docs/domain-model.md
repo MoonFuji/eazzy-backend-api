@@ -1,5 +1,5 @@
 # Domain Model Reference
-_Last updated: 2025-11-06_
+_Last updated: 2025-11-08_
 
 This document details the relational model backing the Eazzy backend. Tables are grouped by bounded context with key columns, relationships, and notable constraints.
 
@@ -290,7 +290,8 @@ classDiagram
 | `slug` | VARCHAR(191) unique | |
 | `subtitle` | VARCHAR(191) nullable | Secondary headline |
 | `description` | TEXT nullable | Detailed overview |
-| `level` | VARCHAR(50) nullable | Difficulty tag |
+| `level` | VARCHAR(50) | Academic level (e.g. `first_year`, `second_year`) |
+| `semester` | VARCHAR(10) nullable | Enum (`first`, `second`) aligned with offers |
 | `tags` | JSON nullable | Normalised lowercase list |
 | `estimated_duration_minutes` | INTEGER nullable | Whole-module estimate |
 | `thumbnail_url` | VARCHAR(2048) nullable | CDN or storage asset |
@@ -335,23 +336,22 @@ classDiagram
 ### `offers`
 | Column | Type | Notes |
 | --- | --- | --- |
-| `id` | ULID | |
-| `name` | VARCHAR(150) | |
-| `code` | VARCHAR(80) unique | Marketing code |
-| `price` | DECIMAL(10,2) | |
-| `currency` | CHAR(3) default `DZD` | |
-| `duration_days` | INTEGER nullable | Null for lifetime |
-| `access_scope` | ENUM(module, semester, annual, custom) | |
-| `status` | ENUM(draft, active, retired) | |
-| `description` | TEXT nullable | |
+| `id` | BIGINT | Primary key |
+| `name` | VARCHAR(191) | Display label |
+| `level` | VARCHAR(50) | Matches module `level` |
+| `offer_type` | VARCHAR(20) | Enum via constants (`semester`, `annual`) |
+| `semester` | VARCHAR(10) nullable | Required when `offer_type` is `semester` |
+| `price_cents` | INTEGER | Stored in centime precision |
+| `created_at/updated_at` | TIMESTAMP | |
 
-### `offer_items`
+### `offer_module`
 | Column | Type | Notes |
 | --- | --- | --- |
-| `id` | ULID | |
-| `offer_id` | ULID FK | |
-| `module_id` | ULID nullable | Individual module unlock |
-| Unique constraint | `(offer_id, module_id)` | Prevent duplicates |
+| `id` | BIGINT | Primary key |
+| `offer_id` | BIGINT FK → `offers.id` | Cascade delete |
+| `module_id` | BIGINT FK → `modules.id` | Cascade delete |
+| `created_at/updated_at` | TIMESTAMP | |
+| Unique | `(offer_id, module_id)` | Prevent duplicate attachments |
 ### `payments`
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -478,7 +478,7 @@ classDiagram
 | `processed_at` | TIMESTAMP nullable | |
 
 ## 8. Conventions & Notes
-- **Primary Keys**: Use ULID for globally sortable identifiers.
+- **Primary Keys**: New commerce/catalog tables currently use auto-incrementing BIGINT IDs; user-related domains continue with ULIDs.
 - **Soft Deletes**: Enabled for mutable catalog entities (`modules`, `lessons`, `offers`).
 - **Timestamps**: Laravel default `created_at`, `updated_at`; add `deleted_at` where soft deletes.
 - **Foreign Keys**: Enforce referential integrity; cascade deletes cautiously (prefer soft delete or manual clean-up for content).
@@ -547,26 +547,6 @@ classDiagram
       +history()
     }
 
-    class QaThreadController {
-      <<controller>>
-      +index()
-      +store()
-      +show()
-    }
-
-    class QaMessageController {
-      <<controller>>
-      +index()
-      +store()
-    }
-
-    class LiveSessionController {
-      <<controller>>
-      +index()
-      +register()
-      +joinLink()
-    }
-
     class AdminModuleController {
       <<controller>>
       +index()
@@ -626,17 +606,12 @@ classDiagram
     QuizController --> Quiz
     QuizController --> QuizAttempt
     QuizController --> QuizAnswer
-    QaThreadController --> QaThread
-    QaMessageController --> QaMessage
-    LiveSessionController --> LiveSession
-    LiveSessionController --> LiveSessionRegistration
     AdminModuleController --> Module
     AdminModuleController --> Lesson
     AdminLessonController --> Lesson
     AdminLessonResourceController --> LessonResource
     AdminPaymentController --> Payment
     ProfessorDashboardController --> Module
-    ProfessorDashboardController --> QaThread
     ProfessorDashboardController --> Payment
 ```
 

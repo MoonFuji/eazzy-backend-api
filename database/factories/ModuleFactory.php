@@ -22,6 +22,7 @@ class ModuleFactory extends Factory
             'subtitle'                   => $this->faker->optional()->sentence(),
             'description'                => $this->faker->optional()->paragraph(3),
             'level'                      => $this->faker->randomElement(['beginner', 'intermediate', 'advanced']),
+            'semester'                   => $this->faker->randomElement(['first', 'second']),
             'tags'                       => $this->faker->randomElements([
                 'finance',
                 'budgeting',

@@ -48,4 +48,9 @@ class Lesson extends Model
     {
         return $this->hasMany(LessonResource::class);
     }
+
+    public function progressRecords()
+    {
+        return $this->hasMany(StudentProgress::class);
+    }
 }

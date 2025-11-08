@@ -1,6 +1,6 @@
 # Eazzy Backend Implementation Plan
 
-_Last updated: 2025-10-28_
+_Last updated: 2025-11-08_
 
 ## 1. Objectives & Guiding Principles
 - Deliver a production-grade Laravel backend powering the Eazzy mobile app.
@@ -15,14 +15,14 @@ _Last updated: 2025-10-28_
    - Set up dev environments (Docker, `.env.example`, CI skeleton).
 2. **Core Domain Build (Week 3-6)**
    - Auth enhancements, user roles, profiles, device management.
-   - Content catalog (modules → chapters → lessons → resources) with admin CRUD. ✅ Initial CRUD + tests complete.
+   - Content catalog (modules → lessons → lesson_resources) with admin CRUD. ✅ Initial CRUD + tests complete (currently undergoing QA).
    - Student catalog read APIs surfacing published modules/lessons. ✅
-   - Offers, enrollments, progress tracking.
+   - Offers, enrollments, progress tracking. _Module ↔ offer linking seeded; checkout & enrollment orchestration pending._
 3. **Engagement & Interaction (Week 7-8)**
    - Quizzes engine plus course notifications (Q&A and live sessions removed from scope).
    - Email/SMS hooks and in-app announcements.
 4. **Payments & Payouts (Week 9)**
-   - BaridiMob integration, payment reconciliation, professor earnings dashboard.
+   - BaridiMob integration, payment reconciliation, professor payout engine (see `docs/professor-payout-refactor.md`).
 5. **Hardening & Launch Prep (Week 10-12)**
    - Security pass (DRM enforcement, rate limiting, device guard).
    - Load/performance testing, monitoring, deployment automation.
@@ -41,9 +41,9 @@ _Last updated: 2025-10-28_
 - [ ] Finalise ER diagram (Mermaid + draw.io + DBML) in `docs/`.
 - [ ] Sequence migrations:
   1. Users & profiles (roles, devices, activity logs).
-  2. Catalog: categories, modules, professors, chapters, lessons, resources.
+   2. Catalog: modules, lessons, lesson_resources, professor assignments.
   3. Learning: quizzes, attempts, answers, progress, downloads.
-  4. Commerce: offers, offer_items, payments, student_packages, enrollments, payouts.
+   4. Commerce: offers, offer_items (module scope), payments, student_packages, enrollments, payout_cycles & allocations.
   5. Interaction: QA threads/messages, live sessions, registrations.
 - [x] Seeders for baseline data (sample catalog + admin/professor/student accounts).
 - [ ] Model factories & test fixtures.
@@ -55,15 +55,14 @@ _Last updated: 2025-10-28_
 - [ ] Policies & gates for admin/professor/student access patterns.
 - [ ] Audit trail using `activity_logs` + `spatie/laravel-activitylog` or custom.
 
-### 3.4 Content Catalog & Delivery
 - [x] API resources (`ModuleResource`, `LessonResource`, etc.) with pagination & filtering.
-- [x] Admin CRUD controllers for modules/chapters/lessons/resources (with validation/soft deletes).
+- [x] Admin CRUD controllers for modules/lessons/resources (with validation/soft deletes).
 - [x] Student-facing catalog endpoints (list/detail only returning published content).
 - [ ] Media storage service: video upload pipeline (VPS disk), resource storage (S3-compatible) with signed URLs and DRM hooks.
 - [ ] Caching strategy (taggable cache for catalog, invalidation on updates).
 
-### 3.5 Offers, Enrollment & Progress
-- [ ] Offers CRUD, linking modules/categories via `offer_items`.
+- [x] Offer ↔ module linking for semester/annual bundles seeded and exposed via catalog endpoints.
+- [ ] Offer CRUD UI/API and purchase → enrollment orchestration.
 - [ ] Initial catalog uses fixed-price SKUs (990/790/490/6000/8000 DZD); design admin edit screens for future flexibility.
 - [ ] Persist explicit acceptance of purchase terms alongside each payment for compliance.
 - [ ] Enrollment service unlocking modules based on offer scope & payment status.
@@ -86,7 +85,8 @@ _Last updated: 2025-10-28_
 - [ ] BaridiMob client (REST) with webhook handler.
 - [ ] Payment orders creation, callback verification, idempotency safeguards.
 - [ ] Enrollment unlock triggered on `succeeded` status; transactions treated as final (no refund flow initially).
-- [ ] Professor payout ledger, reporting endpoints, export.
+- [ ] Payout engine per `professor-payout-refactor.md` (milestone detection, cycles, allocations, adjustments).
+- [ ] Admin/finance dashboards + exports for payouts; professor earnings endpoints.
 - [ ] Financial reconciliation jobs & alerts.
 
 ### 3.10 Security & Compliance
@@ -133,8 +133,8 @@ _Last updated: 2025-10-28_
 - Demo walkthrough recorded or written for stakeholders.
 
 ## 8. Next Immediate Actions
-1. Review and adjust ER diagram + implementation plan with stakeholders.
-2. Draft DBML and OpenAPI baseline files in `docs/`.
-3. Prepare migration scaffolds for user/profile/device tables.
-4. Configure CI pipeline jobs (Pint, PHPStan, PHPUnit).
-5. Schedule sprint planning for Foundation Readiness tasks.
+1. Validate offer purchase flow requirements (payment, enrollment unlock) and scope remaining implementation.
+2. Refresh ER diagram/DBML + OpenAPI with new semester/offer schema (draft updates committed, full pass still required).
+3. Socialise `professor-payout-refactor.md` with stakeholders; confirm coefficients, thresholds, and semester mapping.
+4. Draft migrations for payout tables alongside remaining commerce scaffolding.
+5. Configure CI pipeline jobs (Pint, PHPStan, PHPUnit) to guard new workstreams.
