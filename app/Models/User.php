@@ -3,6 +3,7 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -15,7 +16,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const ROLE_STUDENT   = 'student';
     public const ROLE_PROFESSOR = 'professor';
-    public const ROLE_ADMIN      = 'admin';
+    public const ROLE_ADMIN     = 'admin';
 
     protected $attributes = [
         'role'      => self::ROLE_STUDENT,
@@ -79,6 +80,21 @@ class User extends Authenticatable implements MustVerifyEmail
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class);
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
+    public function enrolledModules(): BelongsToMany
+    {
+        return $this->belongsToMany(Module::class, 'enrollments')->withTimestamps();
+    }
+
+    public function lessonProgress(): HasMany
+    {
+        return $this->hasMany(StudentProgress::class);
     }
 
     public function scopeActive($query)
