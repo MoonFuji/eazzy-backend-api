@@ -399,6 +399,40 @@
                             ]
                         }
                     }
+                },
+                {
+                    "name": "Mock Payment Success",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"offer_id\": 1,\n  \"provider\": \"mock\",\n  \"reference\": \"MOCK-TEST-123\",\n  \"meta\": {\n    \"note\": \"Dev test payment\"\n  }\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/payments/mock-success",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "payments",
+                                "mock-success"
+                            ]
+                        }
+                    }
                 }
             ]
         }

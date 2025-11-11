@@ -32,6 +32,8 @@ class ModuleManagementTest extends TestCase
                 'description'  => 'Step-by-step guidance on budgeting.',
                 'tags'         => ['Finance', 'budget'],
                 'is_published' => true,
+                'level'        => 'first_year',
+                'semester'     => 'first',
             ])
             ->assertCreated()
             ->json();

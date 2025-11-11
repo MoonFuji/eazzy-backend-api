@@ -189,7 +189,47 @@ Lessons belong directly to a module.
   }
   ```
 
-## Seeder Snapshot (November 2025)
+### Mock Checkout (Dev Only)
+- **POST** `/api/payments/mock-success`
+- Dev-only endpoint for testing the complete checkout flow without a real payment provider.
+- Request body
+  ```json
+  {
+    "offer_id": 5,
+    "provider": "mock",
+    "reference": "MOCK-custom-ref",
+    "meta": {"note": "test checkout"}
+  }
+  ```
+  - `offer_id` required; must exist.
+  - `provider`, `reference`, `meta` optional; reference auto-generates if omitted.
+- Behaviour:
+  - Creates a payment record with status `succeeded` and copies the offer's `price_cents`.
+  - Enrolls authenticated user into every module in the offer (creates `enrollments` with status `active`).
+  - Returns payment summary + list of unlocked module IDs.
+- Response `200`:
+  ```json
+  {
+    "message": "Payment mocked as succeeded. Access granted.",
+    "payment": {
+      "id": 1,
+      "reference": "MOCK-20251110-ABC123",
+      "status": "succeeded",
+      "provider": "mock",
+      "amount_cents": 18000,
+      "paid_at": "2025-11-10T22:55:00+00:00"
+    },
+    "offer": {
+      "id": 5,
+      "name": "First Year - First Semester",
+      "level": "first_year",
+      "type": "semester"
+    },
+    "enrolled_module_ids": [1, 2, 3, 4, 5]
+  }
+  ```
+
+## Seeder Snapshot (November 2025)
 
 - `first_year` programme now includes ten curated modules (five per semester) with fully published lessons/resources.
 - Semester offers price at `18000` DZD; annual plan price at `32000` DZD for the same level.

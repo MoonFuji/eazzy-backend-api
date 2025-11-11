@@ -193,6 +193,26 @@ paths:
                 $ref: '#/components/schemas/OfferCollection'
         '404':
           description: Module not found or unavailable.
+  /api/payments/mock-success:
+    post:
+      tags: [Payments]
+      summary: Dev-only helper to mark a payment as succeeded and enroll modules.
+      description: >-
+        Local-only shortcut that records a succeeded payment against an offer and
+        grants the authenticated student access to every module attached to the offer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMockSuccessRequest'
+      responses:
+        '200':
+          description: Payment recorded and enrollments granted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMockSuccessResponse'
   /api/v1/payments/checkout:
     post:
       tags: [Payments]
@@ -814,6 +834,67 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Offer'
+    PaymentMockSuccessRequest:
+      type: object
+      required: [offer_id]
+      properties:
+        offer_id:
+          type: integer
+          description: Identifier of the offer to mark as purchased.
+        provider:
+          type: string
+          maxLength: 50
+          nullable: true
+        reference:
+          type: string
+          maxLength: 100
+          nullable: true
+        meta:
+          type: object
+          nullable: true
+          additionalProperties: true
+    PaymentMockSuccessResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        payment:
+          $ref: '#/components/schemas/PaymentMockSuccessPayment'
+        offer:
+          $ref: '#/components/schemas/PaymentMockSuccessOffer'
+        enrolled_module_ids:
+          type: array
+          items:
+            type: integer
+    PaymentMockSuccessPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+        reference:
+          type: string
+        status:
+          type: string
+        provider:
+          type: string
+        amount_cents:
+          type: integer
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+    PaymentMockSuccessOffer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        level:
+          type: string
+        type:
+          type: string
+          description: Offer category (`semester` or `annual`).
     PaymentCheckoutRequest:
       type: object
       required: [offer_id]

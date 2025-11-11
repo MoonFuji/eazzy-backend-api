@@ -12,7 +12,7 @@ class EnsureDeviceSessionIsValid
     {
         $token = $request->user()?->currentAccessToken();
 
-        if (! $token) {
+        if (! $token || ! isset($token->id)) {
             return $next($request);
         }
 

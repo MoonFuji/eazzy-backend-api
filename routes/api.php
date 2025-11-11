@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ModuleController as AdminModuleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Catalog\LessonController as CatalogLessonController;
 use App\Http\Controllers\Catalog\ModuleController as CatalogModuleController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,9 @@ Route::middleware(['auth:sanctum', 'device.session'])->group(function () {
         Route::get('modules/{module}', [CatalogModuleController::class, 'show'])->name('catalog.modules.show');
         Route::get('lessons/{lesson}', [CatalogLessonController::class, 'show'])->name('catalog.lessons.show');
     });
+
+    // Development mock payment endpoint
+    Route::post('payments/mock-success', [PaymentController::class, 'mockSuccess'])->name('payments.mock-success');
 });
 
 Route::prefix('admin')
