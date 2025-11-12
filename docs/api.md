@@ -335,6 +335,25 @@ All profile endpoints require authentication: `Authorization: Bearer <token>`
     - Additional published modules for `second_year`, `third_year`, and `adult_learning` levels for filtering tests.
   - Test credentials remain `admin@example.com`, `professor@example.com`, `student@example.com` (password `password`).
 
+## Quiz API Overview
+
+### Quiz Management (Admins)
+- **POST** `/admin/quizzes` - Create quiz for a lesson
+- **PATCH** `/admin/quizzes/{quiz}` - Update quiz
+- **GET** `/admin/quizzes/{quiz}` - Show quiz with questions
+- **DELETE** `/admin/quizzes/{quiz}` - Delete quiz
+- **POST** `/admin/quizzes/{quiz}/questions` - Create question with options
+- **PATCH** `/admin/questions/{question}` - Update question
+- **DELETE** `/admin/questions/{question}` - Delete question
+
+### Quiz Attempts (Students)
+- **POST** `/quizzes/{quiz}/attempts` - Start quiz attempt (requires enrollment)
+- **POST** `/quizzes/{quiz}/attempts/{attempt}/answers` - Submit answer
+- **POST** `/quizzes/{quiz}/attempts/{attempt}/complete` - Complete attempt and get score
+- **GET** `/quizzes/{quiz}/attempts/history` - View attempt history
+
+For detailed documentation including request/response examples, error handling, and business rules, see [quiz-api-endpoints.md](quiz-api-endpoints.md).
+
 ## Authentication Flow
 
 ### Authentication Flow:

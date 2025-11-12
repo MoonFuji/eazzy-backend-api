@@ -284,7 +284,7 @@ class AuthController extends Controller
                     'user_id'     => $user->id,
                 ], now()->addMinutes($this->codeTtlMinutes()));
 
-                $user->notify(new EmailVerificationCode($code, $this->codeTtlMinutes()));
+                // $user->notify(new EmailVerificationCode($code, $this->codeTtlMinutes()));
             }
 
             LoggingService::logAuthEvent('user_email_password_updated', [
@@ -333,7 +333,7 @@ class AuthController extends Controller
             'user_id'     => $user->id,
         ], now()->addMinutes($this->codeTtlMinutes()));
 
-        $user->notify(new EmailVerificationCode($code, $this->codeTtlMinutes()));
+        // $user->notify(new EmailVerificationCode($code, $this->codeTtlMinutes()));
 
         $token = $this->createTokenForDevice(
             $user,

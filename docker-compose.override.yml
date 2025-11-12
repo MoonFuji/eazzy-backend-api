@@ -1,5 +1,5 @@
 services:
-  # Development overrides (bind mount source, run artisan serve, expose 8000)
+  # Development overrides (bind mount source, run Octane with RoadRunner, file sync enabled)
   app:
     build:
       context: .
@@ -9,7 +9,7 @@ services:
     image: eazzy_backend_app:dev
     volumes:
       # Bind mount entire project for instant file changes
-      - ./:/var/www/html:delegated
+      - ./:/var/www/html
       # Exclude vendor to avoid conflicts, use separate volume
       - vendor:/var/www/html/vendor
       # Exclude node_modules if you add frontend later
@@ -36,7 +36,7 @@ services:
     command: >
       sh -c "composer install --prefer-dist --no-interaction || true && \
         php artisan migrate --force && \
-        php artisan serve --host=0.0.0.0 --port=8002"
+        php artisan octane:start --server=roadrunner --host=0.0.0.0 --port=8002"
     depends_on:
       db:
         condition: service_healthy

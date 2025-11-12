@@ -45,11 +45,7 @@ fi
 chown -R www-data:www-data storage bootstrap/cache || true
 chmod -R 775 storage bootstrap/cache || true
 
-# Optimize caches if artisan exists
 if [ -f artisan ]; then
-  php artisan config:cache || true
-  php artisan route:cache || true
-  php artisan view:cache || true
 
   # Check database connection and auto-migrate on first launch
   echo "Checking database connection..."

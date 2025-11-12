@@ -71,7 +71,9 @@ _Last updated: 2025-11-08_
 - [ ] Background jobs for expiry checks, reminders.
 
 ### 3.6 Quizzes & Assessments
+- [ ] Detailed execution steps captured in [Quiz Implementation Plan](./quiz-implementation-plan.md).
 - [ ] Quiz builder (admin) with question types (MCQ single/multi, true/false, short text).
+- [ ] Module progress roll-up driven by lesson quiz completion while keeping lessons freely accessible.
 - [ ] Student quiz APIs: start attempt, submit, auto-score, review results.
 - [ ] Analytics endpoints (scores, average, completion) for professors/admin.
 - [ ] Data retention policies and attempt limits.

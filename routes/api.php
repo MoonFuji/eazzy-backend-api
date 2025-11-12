@@ -3,10 +3,12 @@
 use App\Http\Controllers\Admin\LessonController as AdminLessonController;
 use App\Http\Controllers\Admin\LessonResourceController as AdminLessonResourceController;
 use App\Http\Controllers\Admin\ModuleController as AdminModuleController;
+use App\Http\Controllers\Admin\QuizController as AdminQuizController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Catalog\LessonController as CatalogLessonController;
 use App\Http\Controllers\Catalog\ModuleController as CatalogModuleController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\QuizController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,7 +33,14 @@ Route::middleware(['auth:sanctum', 'device.session'])->group(function () {
         Route::get('modules/{module}/offers', [CatalogModuleController::class, 'offers'])->name('catalog.modules.offers');
         Route::get('modules/{module}', [CatalogModuleController::class, 'show'])->name('catalog.modules.show');
         Route::get('lessons/{lesson}', [CatalogLessonController::class, 'show'])->name('catalog.lessons.show');
+        Route::get('lessons/{lesson}/quiz', [CatalogLessonController::class, 'getQuiz'])->name('catalog.lessons.quiz');
     });
+
+    // Quiz endpoints
+    Route::post('quizzes/{quiz}/attempts', [QuizController::class, 'startAttempt'])->name('quizzes.attempts.start');
+    Route::post('quizzes/{quiz}/attempts/{attempt}/answers', [QuizController::class, 'submitAnswer'])->name('quizzes.answers.submit');
+    Route::post('quizzes/{quiz}/attempts/{attempt}/complete', [QuizController::class, 'completeAttempt'])->name('quizzes.attempts.complete');
+    Route::get('quizzes/{quiz}/attempts/history', [QuizController::class, 'history'])->name('quizzes.attempts.history');
 
     // Development mock payment endpoint
     Route::post('payments/mock-success', [PaymentController::class, 'mockSuccess'])->name('payments.mock-success');
@@ -53,4 +62,13 @@ Route::prefix('admin')
             ->parameters(['lessons' => 'lesson', 'resources' => 'lesson_resource'])
             ->names('admin.lessons.resources')
             ->shallow();
+
+        // Quiz endpoints
+        Route::post('quizzes', [AdminQuizController::class, 'store'])->name('admin.quizzes.store');
+        Route::patch('quizzes/{quiz}', [AdminQuizController::class, 'update'])->name('admin.quizzes.update');
+        Route::get('quizzes/{quiz}', [AdminQuizController::class, 'show'])->name('admin.quizzes.show');
+        Route::delete('quizzes/{quiz}', [AdminQuizController::class, 'destroy'])->name('admin.quizzes.destroy');
+        Route::post('quizzes/{quiz}/questions', [AdminQuizController::class, 'storeQuestion'])->name('admin.quizzes.questions.store');
+        Route::patch('questions/{question}', [AdminQuizController::class, 'updateQuestion'])->name('admin.quizzes.questions.update');
+        Route::delete('questions/{question}', [AdminQuizController::class, 'destroyQuestion'])->name('admin.quizzes.questions.destroy');
     });

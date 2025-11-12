@@ -11,6 +11,7 @@ A Laravel API backend with authentication, email verification, and password rese
 - **Docker**: Containerized development and production environments
 - **Catalog Management**: Modules → lessons → resources with admin authoring tooling
 - **Student Catalog**: Published module browsing, enrollments, recent progress, and offer discovery
+- **Quiz System**: Admin quiz creation with questions/options, student attempts with automatic scoring
 - **Offers & Seeding**: Semester/annual bundles generated per level with strong seed data for testing
 - **API Documentation**: Complete API documentation for Flutter integration
 
@@ -67,12 +68,19 @@ A Laravel API backend with authentication, email verification, and password rese
 - `GET /api/catalog/modules/recent`
 - `GET /api/catalog/lessons/{lesson}`
 
+### Quiz System (Students)
+- `POST /api/quizzes/{quiz}/attempts`
+- `POST /api/quizzes/{quiz}/attempts/{attempt}/answers`
+- `POST /api/quizzes/{quiz}/attempts/{attempt}/complete`
+- `GET /api/quizzes/{quiz}/attempts/history`
+
 ### Admin Authoring
 - `GET /api/admin/modules`
 - `POST /api/admin/modules`
 - `PATCH /api/admin/modules/{module}`
 - `DELETE /api/admin/modules/{module}`
 - Nested lesson/resource endpoints under `/api/admin/modules/{module}/lessons`
+- Quiz management: `/api/admin/quizzes*` endpoints
 
 ## Development Environment
 
@@ -146,7 +154,8 @@ Complete API documentation is available in `docs/api.md` with:
 - Authentication flows
 - Error handling
 - Security features
-- Module/offer reference and up-to-date Postman collections (see `docs/catalog-module-endpoints.md` and `docs/postman_collection.json`).
+- Module/offer reference and up-to-date Postman collections (see `docs/catalog-module-endpoints.md` and `docs/catalog-postman-collection.json`).
+- Quiz system documentation (see `docs/quiz-api-endpoints.md` and `docs/quiz-postman-collection.json`).
 
 ## Security Features
 

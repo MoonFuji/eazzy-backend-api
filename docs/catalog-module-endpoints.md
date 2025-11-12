@@ -241,6 +241,59 @@ Lessons belong directly to a module.
 - Returns `404` if lesson is unpublished or parent module is unpublished.
 - Response includes the lesson, ordered resources, and a light parent module stub (`id`, `title`, `slug`).
 
+### Lesson Quiz
+- **GET** `/api/catalog/lessons/{lesson}/quiz`
+- Returns the published quiz for the lesson, including all questions and options.
+- Returns `404` if:
+  - The lesson is unpublished or parent module is unpublished.
+  - No published quiz exists for the lesson.
+- Response `200`:
+  ```json
+  {
+    "quiz": {
+      "id": 1,
+      "lesson_id": 5,
+      "title": "Budgeting Fundamentals Quiz",
+      "is_mandatory": false,
+      "time_limit": 30,
+      "passing_score": 70,
+      "is_published": true,
+      "published_at": "2025-11-08T10:00:00Z",
+      "created_at": "2025-11-08T10:00:00Z",
+      "updated_at": "2025-11-08T10:00:00Z",
+      "questions": [
+        {
+          "id": 1,
+          "quiz_id": 1,
+          "prompt": "What is the recommended monthly savings percentage?",
+          "type": "single_choice",
+          "order_index": 0,
+          "created_at": "2025-11-08T10:00:00Z",
+          "updated_at": "2025-11-08T10:00:00Z",
+          "options": [
+            {
+              "id": 1,
+              "quiz_question_id": 1,
+              "text": "5-10%",
+              "is_correct": false,
+              "created_at": "2025-11-08T10:00:00Z",
+              "updated_at": "2025-11-08T10:00:00Z"
+            },
+            {
+              "id": 2,
+              "quiz_question_id": 1,
+              "text": "10-20%",
+              "is_correct": true,
+              "created_at": "2025-11-08T10:00:00Z",
+              "updated_at": "2025-11-08T10:00:00Z"
+            }
+          ]
+        }
+      ]
+    }
+  }
+  ```
+
 ## Error Responses
 - Validation errors follow Laravel JSON format:
   ```json

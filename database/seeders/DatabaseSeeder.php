@@ -5,6 +5,9 @@ use App\Models\Lesson;
 use App\Models\LessonResource;
 use App\Models\Module;
 use App\Models\Offer;
+use App\Models\Quiz;
+use App\Models\QuizOption;
+use App\Models\QuizQuestion;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -74,6 +77,17 @@ class DatabaseSeeder extends Seeder
                         'published_at' => now()->subDays(fake()->numberBetween(5, 90)),
                         'order_index'  => fake()->numberBetween(1, 30),
                     ])
+                    ->has(
+                        Quiz::factory()
+                            ->published()
+                            ->has(
+                                QuizQuestion::factory()
+                                    ->count(3)
+                                    ->has(QuizOption::factory()->count(4), 'options'),
+                                'questions'
+                            ),
+                        'quiz'
+                    )
                     ->has(LessonResource::factory()->count(2), 'resources'),
                 'lessons'
             )
@@ -177,6 +191,17 @@ class DatabaseSeeder extends Seeder
                                 'published_at' => now()->subDays(fake()->numberBetween(5, 75)),
                                 'order_index'  => fake()->numberBetween(1, 40),
                             ])
+                            ->has(
+                                Quiz::factory()
+                                    ->published()
+                                    ->has(
+                                        QuizQuestion::factory()
+                                            ->count(3)
+                                            ->has(QuizOption::factory()->count(4), 'options'),
+                                        'questions'
+                                    ),
+                                'quiz'
+                            )
                             ->has(LessonResource::factory()->count(2), 'resources'),
                         'lessons'
                     )

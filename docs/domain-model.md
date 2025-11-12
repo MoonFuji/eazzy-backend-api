@@ -1,5 +1,5 @@
 # Domain Model Reference
-_Last updated: 2025-11-08_
+_Last updated: 2025-11-12_
 
 This document details the relational model backing the Eazzy backend. Tables are grouped by bounded context with key columns, relationships, and notable constraints.
 
