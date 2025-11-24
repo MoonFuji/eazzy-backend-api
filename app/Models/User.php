@@ -97,6 +97,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(StudentProgress::class);
     }
 
+    public function studentDownloads(): HasMany
+    {
+        return $this->hasMany(StudentDownload::class);
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

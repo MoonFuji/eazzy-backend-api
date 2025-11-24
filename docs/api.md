@@ -354,6 +354,83 @@ All profile endpoints require authentication: `Authorization: Bearer <token>`
 
 For detailed documentation including request/response examples, error handling, and business rules, see [quiz-api-endpoints.md](quiz-api-endpoints.md).
 
+## DRM & Offline Downloads
+
+All DRM endpoints require `Authorization: Bearer <token>` plus the `X-Device-Id` header that matches the handset bound during login. Each request flows through the device session middleware, so the API enforces one active device per user.
+
+### Lesson Detail (Download Bundle)
+- **GET** `/catalog/lessons/{lesson}`
+- **Purpose**: Returns lesson metadata alongside a `download_bundle` node containing the `license_token`, manifest URL placeholder, expected segment count, and total bytes so clients can queue downloads.
+- **Response excerpt**:
+  ```json
+  {
+    "data": {
+      "id": 42,
+      "title": "Micro Economics - Week 3",
+      "download_bundle": {
+        "license_token": "c15a7c2b...",
+        "expected_segments": 182,
+        "bytes_total": 734003200,
+        "manifest_url": "/api/lessons/42/manifest?format=hls"
+      }
+    }
+  }
+  ```
+
+### Proxy Lesson Manifest
+- **GET** `/lessons/{lesson}/manifest`
+- **Query**: `format=hls` (default). Additional formats (e.g., DASH) will be added later under the same endpoint.
+- **Headers**: `Accept: application/vnd.apple.mpegurl`, `Authorization`, `X-Device-Id`.
+- **Behaviour**: Generates a short-lived MinIO URL, rewrites the HLS playlist so every `EXTINF` entry points to `/api/lessons/{lesson}/segments/{filename}`, and injects `EXT-X-KEY` tags bound to the current license lease.
+- **Errors**: `404` when the lesson is unpublished/missing assets; `409` while transcoding is still running.
+
+### Issue Lesson License
+- **POST** `/lessons/{lesson}/license`
+- **Body**: `{ "license_token": "tokenFromDownloadBundle" }`
+- **Response 200**:
+  ```json
+  {
+    "data": {
+      "key": "base64 AES-128",
+      "iv": "hex",
+      "segment_prefix": "lessons/42/segments/segment",
+      "expires_at": "2025-12-01T12:00:00Z",
+      "offline_grace_expires_at": "2025-12-08T12:00:00Z",
+      "watermark": "User:123 | Device:****abcd"
+    }
+  }
+  ```
+- **Notes**: Throttled at 10 req/min; responds with `403` when the device fails integrity checks or the user lacks enrollment.
+
+### Stream Segment via Proxy
+- **GET** `/lessons/{lesson}/segments/{segment}` (where `{segment}` matches `segment_\d+\.ts`)
+- **Behaviour**: Validates entitlement and the last license heartbeat before proxying the encrypted TS chunk from MinIO. Returns binary `video/mp2t` and emits `404` if the segment was purged.
+
+### Download Completion Telemetry
+- **POST** `/lessons/{lesson}/downloads/complete`
+- **Body**:
+  ```json
+  {
+    "bytes_downloaded": 734003200,
+    "bytes_total": 734003200,
+    "checksum": "1a79a4d60de6718e8e5b326e338ae533",
+    "network_state": "wifi",
+    "notes": "Auto-download while charging"
+  }
+  ```
+- **Purpose**: Records that the offline package was persisted, reconciles quota usage, and can flag mismatched checksums for manual review.
+
+### Testing The Flow With Postman
+1. **Authenticate** through `/auth/login` (body includes `device_id`). Store the `token` and `device_id` as Postman variables.
+2. **Unlock the lesson** via mock payment or seeded enrollment so download entitlements exist.
+3. **Fetch lesson detail** using `/catalog/lessons/{lesson}` to capture `license_token`, manifest URL, and byte counts.
+4. **Call the manifest proxy** (`GET /lessons/{lesson}/manifest?format=hls`) to inspect playlist rewrites and confirm signed URLs.
+5. **Issue a license** via `/lessons/{lesson}/license` with the token from step 3. Postman can save the AES key/IV for local decrypt tests.
+6. **Download segments** iteratively through `/lessons/{lesson}/segments/segment_000.ts`, `/segment_001.ts`, etc. Use Postman's "Save response" to persist them to disk.
+7. **Send telemetry** using `/lessons/{lesson}/downloads/complete` with the totals you observed.
+
+> **Do I need the Flutter app?** No—the entire DRM-lite workflow is HTTP-based, so Postman/curl can exercise every step. Flutter is only required to validate on-device UX (background downloads, players, offline storage) once the API endpoints are verified.
+
 ## Authentication Flow
 
 ### Authentication Flow:
@@ -373,6 +450,28 @@ POST /api/auth/basic-info
 {
   "university_name": "MIT",
   "fullname": "John Doe",
+ - **POST** `/api/admin/lessons/{lesson}/video`
+ - **Headers**: `Content-Type: multipart/form-data`
+ - **Body fields**:
+   - `video` (file) → MP4/QuickTime source up to 2 GB (configurable via `upload_max_filesize`).
+   - `notes` (optional string) → stored in `lesson_assets.transcode_log` prefix for traceability.
+ - **Behaviour**:
+   1. Stores the uploaded file on the `lesson_assets` disk under `lessons/{lesson_id}/source/{uuid}.mp4`.
+   2. Creates or updates the `lesson_assets` row with `source_path`, sets `transcode_status` to `pending`.
+   3. Dispatches the `TranscodeLesson` queued job on the `media` queue for FFmpeg processing.
+   4. Returns `202 Accepted` with the asset payload so the dashboard can poll status.
+ - **Response 202**:
+   ```json
+   {
+     "data": {
+       "lesson_id": 42,
+       "source_path": "lessons/42/source/9e3a...mp4",
+       "transcode_status": "pending",
+       "segment_count": 0
+     }
+   }
+   ```
+ - **Errors**: 422 validation errors, 409 when another transcode is already running, 413 for oversized uploads.
   "faculty": "Computer Science",
   "study_level": "Bachelor",
   "language": "en"

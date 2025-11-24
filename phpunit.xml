@@ -31,5 +31,10 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="LESSON_MASTER_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>
+        <env name="LICENSE_JWT_SECRET" value="base64:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB="/>
+        <env name="LESSON_ASSET_DISK" value="lesson_assets"/>
+        <env name="LESSON_ASSET_BUCKET" value="lesson-assets"/>
+        <env name="MINIO_ENDPOINT" value="http://localhost:9000"/>
     </php>
 </phpunit>

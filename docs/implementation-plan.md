@@ -1,6 +1,6 @@
 # Eazzy Backend Implementation Plan
 
-_Last updated: 2025-11-08_
+_Last updated: 2025-11-24_
 
 ## 1. Objectives & Guiding Principles
 - Deliver a production-grade Laravel backend powering the Eazzy mobile app.
@@ -58,7 +58,7 @@ _Last updated: 2025-11-08_
 - [x] API resources (`ModuleResource`, `LessonResource`, etc.) with pagination & filtering.
 - [x] Admin CRUD controllers for modules/lessons/resources (with validation/soft deletes).
 - [x] Student-facing catalog endpoints (list/detail only returning published content).
-- [ ] Media storage service: video upload pipeline (VPS disk), resource storage (S3-compatible) with signed URLs and DRM hooks.
+- [x] Media storage service: admin video upload endpoint + queue-driven FFmpeg pipeline targeting MinIO (`lesson_assets` disk), manifest rewriting, encrypted segments, and DRM hooks now live.
 - [ ] Caching strategy (taggable cache for catalog, invalidation on updates).
 
 - [x] Offer ↔ module linking for semester/annual bundles seeded and exposed via catalog endpoints.

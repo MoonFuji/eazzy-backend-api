@@ -49,6 +49,16 @@ class Lesson extends Model
         return $this->hasMany(LessonResource::class);
     }
 
+    public function asset()
+    {
+        return $this->hasOne(LessonAsset::class);
+    }
+
+    public function studentDownloads()
+    {
+        return $this->hasMany(StudentDownload::class);
+    }
+
     public function progressRecords()
     {
         return $this->hasMany(StudentProgress::class);

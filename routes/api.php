@@ -2,11 +2,15 @@
 
 use App\Http\Controllers\Admin\LessonController as AdminLessonController;
 use App\Http\Controllers\Admin\LessonResourceController as AdminLessonResourceController;
+use App\Http\Controllers\Admin\LessonVideoController;
 use App\Http\Controllers\Admin\ModuleController as AdminModuleController;
 use App\Http\Controllers\Admin\QuizController as AdminQuizController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Catalog\LessonController as CatalogLessonController;
 use App\Http\Controllers\Catalog\ModuleController as CatalogModuleController;
+use App\Http\Controllers\LessonDownloadController;
+use App\Http\Controllers\LessonManifestController;
+use App\Http\Controllers\LessonSegmentController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\UserController;
@@ -36,6 +40,21 @@ Route::middleware(['auth:sanctum', 'device.session'])->group(function () {
         Route::get('lessons/{lesson}/quiz', [CatalogLessonController::class, 'getQuiz'])->name('catalog.lessons.quiz');
     });
 
+    Route::post('lessons/{lesson}/license', [LessonDownloadController::class, 'issueLicense'])
+        ->middleware('throttle:10,1')
+        ->name('lessons.license');
+    Route::get('lessons/{lesson}/manifest', [LessonManifestController::class, 'show'])
+        ->middleware('throttle:60,1')
+        ->name('lessons.manifest.show');
+    Route::get('lessons/{lesson}/segments/{segment}', [LessonSegmentController::class, 'show'])
+        ->where('segment', 'segment_\d+\.ts')
+        ->middleware('throttle:120,1')
+        ->name('lessons.segments.show');
+
+    Route::post('lessons/{lesson}/downloads/complete', [LessonDownloadController::class, 'complete'])
+        ->middleware('throttle:30,1')
+        ->name('lessons.downloads.complete');
+
     // Quiz endpoints
     Route::post('quizzes/{quiz}/attempts', [QuizController::class, 'startAttempt'])->name('quizzes.attempts.start');
     Route::post('quizzes/{quiz}/attempts/{attempt}/answers', [QuizController::class, 'submitAnswer'])->name('quizzes.answers.submit');
@@ -62,6 +81,9 @@ Route::prefix('admin')
             ->parameters(['lessons' => 'lesson', 'resources' => 'lesson_resource'])
             ->names('admin.lessons.resources')
             ->shallow();
+
+        Route::post('lessons/{lesson}/video', [LessonVideoController::class, 'store'])
+            ->name('admin.lessons.video.store');
 
         // Quiz endpoints
         Route::post('quizzes', [AdminQuizController::class, 'store'])->name('admin.quizzes.store');

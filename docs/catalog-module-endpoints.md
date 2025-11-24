@@ -81,6 +81,30 @@ Lessons belong directly to a module.
 - **PATCH** `/api/admin/lessons/{lesson}` → update fields; handles publish/unpublish timestamps.
 - **DELETE** `/api/admin/lessons/{lesson}` → soft delete.
 
+### Upload Lesson Video (Admin Dashboard)
+- **POST** `/api/admin/lessons/{lesson}/video`
+- **Headers**: `Content-Type: multipart/form-data`
+- **Body fields**:
+  - `video` → required file field. Accepts MP4/QuickTime. Enforce validation (`max:204800` in KB) to keep uploads <200 MB locally; adjust as needed.
+  - `notes` → optional string saved alongside the transcode log for operator context.
+- **Flow**:
+  1. Upload stores the raw source file at `lessons/{lesson_id}/source/{uuid}.mp4` on the `lesson_assets` disk (MinIO in Docker).
+  2. `lesson_assets` row is created/updated with `source_path`, `transcode_status=pending`, and the dashboard receives a JSON payload describing status.
+  3. `TranscodeLesson` job is dispatched onto the `media` queue. The queue worker container must be running (`docker compose up queue`).
+  4. Once FFmpeg finishes, the manifest + encrypted segments are stored and `transcode_status` flips to `ready`, exposing download bundles to students.
+- **Response 202**:
+  ```json
+  {
+    "data": {
+      "lesson_id": 42,
+      "source_path": "lessons/42/source/d904....mp4",
+      "transcode_status": "pending",
+      "segment_count": 0
+    }
+  }
+  ```
+- **Polling**: Dashboard can hit `GET /api/admin/lessons/{lesson}`; the nested `asset` relation includes `transcode_status`, `segment_count`, `duration_seconds`, etc. Consider surfacing progress UI states: `no_source`, `pending`, `processing`, `ready`, `failed`.
+
 ## Admin: Lesson Resources
 
 ### Create Resource

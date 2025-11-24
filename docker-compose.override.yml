@@ -31,6 +31,14 @@ services:
       - CACHE_DRIVER=redis
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-minioadmin}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin}
+      - LESSON_ASSET_BUCKET=${LESSON_ASSET_BUCKET:-lesson-assets}
+      - LESSON_ASSET_DISK=lesson_assets
+      - LESSON_MANIFEST_URL_TTL=${LESSON_MANIFEST_URL_TTL:-5}
     ports:
       - "8002:8002"
     command: >
@@ -41,6 +49,10 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_started
+      minio:
+        condition: service_started
+      queue:
         condition: service_started
     networks:
       - app-network
@@ -73,6 +85,73 @@ services:
     networks:
       - app-network
 
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - app-network
+
+  minio-setup:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "set -euo pipefail
+      && mc alias set lesson-minio http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin}
+      && mc mb -p lesson-minio/${LESSON_ASSET_BUCKET:-lesson-assets}"
+    networks:
+      - app-network
+
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_ENV: local
+    image: eazzy_backend_queue:dev
+    command: sh -c "php artisan queue:work --queue=media,default --sleep=1 --tries=1"
+    volumes:
+      - ./:/var/www/html
+      - vendor:/var/www/html/vendor
+      - composer_cache:/var/www/html/.composer
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - DB_CONNECTION=pgsql
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_DATABASE=${DB_DATABASE:-eazzy_backend}
+      - DB_USERNAME=${DB_USERNAME:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-password}
+      - CACHE_DRIVER=redis
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-minioadmin}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin}
+      - LESSON_ASSET_BUCKET=${LESSON_ASSET_BUCKET:-lesson-assets}
+      - LESSON_ASSET_DISK=lesson_assets
+    depends_on:
+      redis:
+        condition: service_started
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    networks:
+      - app-network
+
 networks:
   app-network:
     driver: bridge
@@ -81,4 +160,5 @@ volumes:
   vendor:
   db_data:
   redis_data:
+  minio_data:
   composer_cache:

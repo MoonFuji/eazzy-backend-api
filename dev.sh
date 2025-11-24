@@ -100,7 +100,7 @@ migrate() {
 # Function to force remigration with seeding
 remigrate_fresh() {
     print_status "Force refreshing database with migrations and seeding..."
-    docker-compose exec app php artisan migrate:refresh --seed --force
+    docker-compose exec app php artisan migrate:fresh --seed --force
     print_success "Database refreshed and seeded!"
 }
 

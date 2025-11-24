@@ -31,6 +31,8 @@ tags:
     description: BaridiMob payment workflows
   - name: Admin
     description: Administrative endpoints
+  - name: Downloads
+    description: Offline DRM download workflow (license exchange, telemetry, segment proxy)
 paths:
   /api/v1/auth/login:
     post:
@@ -178,6 +180,107 @@ paths:
                 $ref: '#/components/schemas/Lesson'
         '403':
           description: Access denied.
+  /api/lessons/{lessonId}/license:
+    post:
+      tags: [Downloads]
+      summary: Exchange a license token for the AES key/IV used to decrypt lesson segments.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonLicenseRequest'
+      responses:
+        '200':
+          description: License issued successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LessonLicensePayload'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Download access denied.
+  /api/lessons/{lessonId}/manifest:
+    get:
+      tags: [Downloads]
+      summary: Proxy an HLS manifest with signed segment URLs and EXT-X-KEY directives.
+      description: >-
+        Returns an on-the-fly generated playlist that points segments back to the
+        authenticated proxy instead of exposing raw MinIO object URLs. Requires
+        the same device session that fetched the lesson license.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [hls]
+            default: hls
+          description: Media format to return. Only `hls` is currently supported.
+      responses:
+        '200':
+          description: Manifest rewritten successfully.
+          content:
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+                description: Raw HLS manifest payload.
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Download access denied.
+        '404':
+          description: Lesson not ready for download.
+  /api/lessons/{lessonId}/segments/{segment}:
+    get:
+      tags: [Downloads]
+      summary: Stream an encrypted HLS segment via the authenticated proxy.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/LessonSegment'
+      responses:
+        '200':
+          description: Encrypted transport segment payload.
+          content:
+            video/mp2t:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Access denied for this segment.
+        '404':
+          description: Segment not found.
+  /api/lessons/{lessonId}/downloads/complete:
+    post:
+      tags: [Downloads]
+      summary: Record client telemetry once an offline download finishes syncing.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonDownloadCompleteRequest'
+      responses:
+        '200':
+          description: Download recorded successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonDownloadCompleteResponse'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Download access denied.
   /api/catalog/modules/{moduleId}/offers:
     get:
       tags: [Catalog]
@@ -427,6 +530,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Lesson'
+  /api/admin/lessons/{lessonId}/video:
+    post:
+      tags: [Admin]
+      summary: Upload a lesson source video and enqueue a transcode job.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminLessonVideoUploadRequest'
+      responses:
+        '202':
+          description: Upload accepted and queued for processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLessonVideoUploadResponse'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Admin permission required.
   /api/admin/lessons/{lessonId}/resources:
     get:
       tags: [Admin]
@@ -492,6 +618,14 @@ components:
       schema:
         type: integer
       description: Lesson identifier (numeric primary key).
+    LessonSegment:
+      name: segment
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: 'segment_\\d+\\.ts'
+      description: HLS segment filename (e.g. `segment_000.ts`).
     QuizId:
       name: quizId
       in: path
@@ -766,6 +900,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LessonResource'
+        download:
+          oneOf:
+            - $ref: '#/components/schemas/LessonDownloadBundle'
+            - type: 'null'
     LessonResource:
       type: object
       properties:
@@ -796,6 +934,186 @@ components:
         updated_at:
           type: string
           format: date-time
+    LessonDownloadBundle:
+      type: object
+      properties:
+        manifest_url:
+          type: string
+          format: uri
+        manifest_expires_at:
+          type: string
+          format: date-time
+        license_token:
+          type: string
+        license_expires_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        file_size_mb:
+          type:
+            - integer
+            - 'null'
+        duration_seconds:
+          type:
+            - integer
+            - 'null'
+        segment_prefix:
+          type:
+            - string
+            - 'null'
+        transcode_status:
+          type: string
+      required: [manifest_url, manifest_expires_at, license_token, transcode_status]
+    LessonLicenseRequest:
+      type: object
+      required: [license_token]
+      properties:
+        license_token:
+          type: string
+          description: JWT minted via the lesson download bundle.
+    LessonLicensePayload:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Base64-encoded AES-128 key.
+        iv:
+          type: string
+          description: Hex-encoded IV applied to all segments.
+        segment_prefix:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        offline_grace_expires_at:
+          type: string
+          format: date-time
+        watermark:
+          type: string
+      required: [key, iv, segment_prefix, expires_at, offline_grace_expires_at, watermark]
+    LessonDownloadCompleteRequest:
+      type: object
+      required: [bytes_downloaded]
+      properties:
+        bytes_downloaded:
+          type: integer
+          minimum: 0
+        bytes_total:
+          type: integer
+          minimum: 0
+          nullable: true
+        checksum:
+          type: string
+          nullable: true
+        network_state:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+    LessonDownloadRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        bytes_downloaded:
+          type:
+            - integer
+            - 'null'
+        bytes_total:
+          type:
+            - integer
+            - 'null'
+        checksum:
+          type:
+            - string
+            - 'null'
+        downloaded_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        license_expires_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    LessonDownloadCompleteResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        download:
+          $ref: '#/components/schemas/LessonDownloadRecord'
+      required: [message, download]
+    LessonAsset:
+      type: object
+      properties:
+        lesson_id:
+          type: integer
+        source_path:
+          type:
+            - string
+            - 'null'
+        manifest_path:
+          type:
+            - string
+            - 'null'
+        segment_prefix:
+          type:
+            - string
+            - 'null'
+        transcode_status:
+          type:
+            - string
+            - 'null'
+        segment_count:
+          type:
+            - integer
+            - 'null'
+        duration_seconds:
+          type:
+            - integer
+            - 'null'
+        file_size_mb:
+          type:
+            - integer
+            - 'null'
+        thumbnail_path:
+          type:
+            - string
+            - 'null'
+        transcode_log:
+          type:
+            - string
+            - 'null'
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    AdminLessonVideoUploadRequest:
+      type: object
+      required: [video]
+      properties:
+        video:
+          type: string
+          format: binary
+          description: MP4 or QuickTime source file.
+    AdminLessonVideoUploadResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        asset:
+          $ref: '#/components/schemas/LessonAsset'
+      required: [message, asset]
     Offer:
       type: object
       properties:

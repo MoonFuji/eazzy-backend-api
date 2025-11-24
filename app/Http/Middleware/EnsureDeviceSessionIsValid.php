@@ -47,6 +47,8 @@ class EnsureDeviceSessionIsValid
             'device_info'  => $updatedInfo,
         ])->save();
 
+        $request->attributes->set('device_session', $session);
+
         return $next($request);
     }
 }

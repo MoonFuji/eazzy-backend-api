@@ -267,6 +267,218 @@
             ]
         },
         {
+            "name": "DRM & Offline Downloads",
+            "item": [
+                {
+                    "name": "Lesson Detail (Download Bundle)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "X-Device-Id",
+                                "value": "{{device_id}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/catalog/lessons/{{lesson_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "catalog",
+                                "lessons",
+                                "{{lesson_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Issue Lesson License",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "X-Device-Id",
+                                "value": "{{device_id}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"license_token\": \"{{license_token}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/lessons/{{lesson_id}}/license",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "lessons",
+                                "{{lesson_id}}",
+                                "license"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Proxy Lesson Manifest",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/vnd.apple.mpegurl"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "X-Device-Id",
+                                "value": "{{device_id}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/lessons/{{lesson_id}}/manifest?format=hls",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "lessons",
+                                "{{lesson_id}}",
+                                "manifest"
+                            ],
+                            "query": [
+                                {
+                                    "key": "format",
+                                    "value": "hls"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Stream Segment via Proxy",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "X-Device-Id",
+                                "value": "{{device_id}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/lessons/{{lesson_id}}/segments/segment_000.ts",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "lessons",
+                                "{{lesson_id}}",
+                                "segments",
+                                "segment_000.ts"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Download Completion Telemetry",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "X-Device-Id",
+                                "value": "{{device_id}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"bytes_downloaded\": 734003200,\n  \"bytes_total\": 734003200,\n  \"checksum\": \"1a79a4d60de6718e8e5b326e338ae533\",\n  \"network_state\": \"wifi\",\n  \"notes\": \"Auto-download while charging\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/lessons/{{lesson_id}}/downloads/complete",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "lessons",
+                                "{{lesson_id}}",
+                                "downloads",
+                                "complete"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Admin Upload Lesson Video",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "video",
+                                    "type": "file",
+                                    "src": ""
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/lessons/{{lesson_id}}/video",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "lessons",
+                                "{{lesson_id}}",
+                                "video"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "Catalog & Offers",
             "item": [
                 {
@@ -439,6 +651,21 @@
         {
             "key": "module_id",
             "value": "1",
+            "type": "string"
+        },
+        {
+            "key": "lesson_id",
+            "value": "1",
+            "type": "string"
+        },
+        {
+            "key": "device_id",
+            "value": "emulator-5554",
+            "type": "string"
+        },
+        {
+            "key": "license_token",
+            "value": "sample-license-token",
             "type": "string"
         }
     ]

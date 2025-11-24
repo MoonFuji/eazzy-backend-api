@@ -331,6 +331,26 @@ classDiagram
 | `order_index` | INTEGER | |
 | `created_at/updated_at/deleted_at` | TIMESTAMP | Soft deletes |
 
+### `lesson_assets`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | BIGINT | Primary key |
+| `lesson_id` | BIGINT FK → `lessons.id` | Unique per lesson |
+| `source_path` | VARCHAR(255) nullable | Raw upload stored on MinIO `lesson_assets` disk |
+| `manifest_path` | VARCHAR(255) nullable | Final HLS playlist path (`lessons/{lesson}/master.m3u8`) |
+| `segment_prefix` | VARCHAR(255) nullable | Folder/prefix for encrypted TS chunks |
+| `encrypted_key` | TEXT nullable | AES-128 key encrypted via libsodium secretbox |
+| `key_nonce` | TEXT nullable | Secretbox nonce (base64) |
+| `iv` | CHAR(32) nullable | Hex IV reused across segments |
+| `duration_seconds` | INTEGER nullable | Derived from FFmpeg playlist |
+| `file_size_mb` | INTEGER nullable | Rounded source size |
+| `segment_count` | INTEGER nullable | Number of TS files |
+| `thumbnail_path` | VARCHAR(255) nullable | Optional poster frame |
+| `checksum` | VARCHAR(64) nullable | SHA-256 of manifest/segments bundle |
+| `transcode_status` | ENUM(missing_source,pending,processing,ready,failed) | Workflow state |
+| `transcode_log` | LONGTEXT nullable | Captured FFmpeg output/errors |
+| Timestamps | TIMESTAMP | |
+
 ## 4. Offers, Payments & Enrollments
 
 ### `offers`
@@ -408,12 +428,26 @@ classDiagram
 ### `student_downloads`
 | Column | Type | Notes |
 | --- | --- | --- |
-| `student_id` | ULID FK | |
-| `lesson_id` | ULID FK | |
-| `device_id` | VARCHAR(64) | |
-| `downloaded_at` | TIMESTAMP | |
-| `expires_at` | TIMESTAMP nullable | Null indicates indefinite offline availability |
-| Unique | `(student_id, lesson_id, device_id)` | Prevent duplicates |
+| `id` | BIGINT | Primary key |
+| `user_id` | ULID FK → `users.id` | Student owner |
+| `lesson_id` | BIGINT FK | |
+| `device_id` | VARCHAR(64) | Bound device fingerprint |
+| `license_token_hash` | CHAR(64) | SHA-256 of issued license token (server-side storage) |
+| `license_jti` | VARCHAR(64) | JWT ID for revocation |
+| `license_key_hash` | CHAR(64) nullable | Hash of the AES key handed to the client |
+| `license_expires_at` | TIMESTAMP | Derived from JWT claims |
+| `downloaded_at` | TIMESTAMP nullable | Marked when the manifest fully syncs |
+| `last_seen_at` | TIMESTAMP nullable | Recent heartbeat from device |
+| `checksum` | CHAR(64) nullable | Reported bundle checksum |
+| `checksum_verified_at` | TIMESTAMP nullable | Marked when server validates reported checksum |
+| `bytes_downloaded` | BIGINT nullable | Running total from client telemetry |
+| `bytes_total` | BIGINT nullable | Expected payload size |
+| `network_state` | VARCHAR(32) nullable | wifi / cellular / offline |
+| `notes` | TEXT nullable | Client-provided metadata |
+| `revoked_at` | TIMESTAMP nullable | Set when device access revoked |
+| `revocation_reason` | TEXT nullable | Explanation for audit |
+| `deleted_at` | TIMESTAMP nullable | Soft deletes for retention policy |
+| Unique | `(user_id, lesson_id, device_id)` | Prevent duplicate active downloads per device |
 
 ## 6. Quizzes & Assessments
 
