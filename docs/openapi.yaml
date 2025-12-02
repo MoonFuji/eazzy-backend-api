@@ -34,6 +34,383 @@ tags:
   - name: Downloads
     description: Offline DRM download workflow (license exchange, telemetry, segment proxy)
 paths:
+      /api/admin/dashboard:
+        get:
+          tags: [Admin]
+          summary: Get dashboard statistics.
+          responses:
+            '200':
+              description: Dashboard statistics.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      users:
+                        type: object
+                      content:
+                        type: object
+                      enrollments:
+                        type: object
+                      payments:
+                        type: object
+                      engagement:
+                        type: object
+                      downloads:
+                        type: object
+                      assets:
+                        type: object
+                  examples:
+                    default:
+                      value:
+                        users: { total: 150, students: 140, professors: 8, admins: 2, active: 145, verified: 130, new_today: 5, new_week: 25 }
+                        content: { modules: 12, published_modules: 10, lessons: 85, published_lessons: 80, quizzes: 45, published_quizzes: 40 }
+                        enrollments: { total: 500, active: 480, new_today: 10, new_week: 45 }
+                        payments: { total_count: 200, paid_count: 180, total_revenue: 5000000, revenue_today: 50000, revenue_week: 250000, revenue_month: 800000 }
+                        engagement: { active_sessions: 50, sessions_today: 120, progress_records: 2000, completed_lessons: 1500, quiz_attempts: 800, quiz_attempts_today: 25 }
+                        downloads: { total: 300, active: 280, revoked: 20, today: 15 }
+                        assets: { total: 85, ready: 80, pending: 2, processing: 1, failed: 2 }
+
+      /api/admin/dashboard/activity:
+        get:
+          tags: [Admin]
+          summary: Get recent activity for dashboard.
+          parameters:
+            - in: query
+              name: limit
+              schema:
+                type: integer
+              description: Number of items per category (default: 20)
+          responses:
+            '200':
+              description: Recent activity.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      recent_users:
+                        type: array
+                        items:
+                          type: object
+                      recent_enrollments:
+                        type: array
+                        items:
+                          type: object
+                      recent_payments:
+                        type: array
+                        items:
+                          type: object
+                      recent_quiz_attempts:
+                        type: array
+                        items:
+                          type: object
+
+      /api/admin/dashboard/trends:
+        get:
+          tags: [Admin]
+          summary: Get dashboard trends.
+          parameters:
+            - in: query
+              name: days
+              schema:
+                type: integer
+              description: Number of days to analyze (default: 30)
+          responses:
+            '200':
+              description: Dashboard trends.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      period:
+                        type: object
+                      trends:
+                        type: array
+                        items:
+                          type: object
+
+      /api/admin/dashboard/top-content:
+        get:
+          tags: [Admin]
+          summary: Get top content for dashboard.
+          responses:
+            '200':
+              description: Top content.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      top_modules:
+                        type: array
+                        items:
+                          type: object
+                      top_lessons:
+                        type: array
+                        items:
+                          type: object
+                      top_quizzes:
+                        type: array
+                        items:
+                          type: object
+
+      /api/admin/users:
+        get:
+          tags: [Admin]
+          summary: List users.
+          parameters:
+            - in: query
+              name: search
+              schema:
+                type: string
+            - in: query
+              name: role
+              schema:
+                type: string
+            - in: query
+              name: is_active
+              schema:
+                type: boolean
+            - in: query
+              name: is_verified
+              schema:
+                type: boolean
+            - in: query
+              name: per_page
+              schema:
+                type: integer
+          responses:
+            '200':
+              description: Paginated user listing.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                      links:
+                        type: object
+                      meta:
+                        type: object
+
+        post:
+          tags: [Admin]
+          summary: Create a user.
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    full_name:
+                      type: string
+                    email:
+                      type: string
+                    password:
+                      type: string
+                    university_name:
+                      type: string
+                    faculty:
+                      type: string
+                    study_level:
+                      type: string
+                    phone:
+                      type: string
+                    language:
+                      type: string
+                    role:
+                      type: string
+                    is_active:
+                      type: boolean
+                    mark_verified:
+                      type: boolean
+          responses:
+            '201':
+              description: User created.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      user:
+                        type: object
+
+      /api/admin/users/{id}:
+        get:
+          tags: [Admin]
+          summary: Get user details.
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: integer
+          responses:
+            '200':
+              description: User details.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+
+        patch:
+          tags: [Admin]
+          summary: Update user.
+          requestBody:
+            required: false
+            content:
+              application/json:
+                schema:
+                  type: object
+          responses:
+            '200':
+              description: User updated.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      user:
+                        type: object
+
+        delete:
+          tags: [Admin]
+          summary: Delete user.
+          responses:
+            '204':
+              description: User deleted.
+
+      /api/admin/users/{id}/toggle-active:
+        post:
+          tags: [Admin]
+          summary: Toggle user active status.
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: integer
+          responses:
+            '200':
+              description: User active status toggled.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                      message:
+                        type: string
+    /api/resources/{resourceId}/download-url:
+      get:
+        tags: [Catalog]
+        summary: Get a secure download URL for a lesson resource.
+        description: |
+          Returns a direct API endpoint for downloading the resource file. Never exposes raw MinIO/S3 URLs.
+          If the resource is an external link, returns the external URL.
+        parameters:
+          - name: resourceId
+            in: path
+            required: true
+            schema:
+              type: integer
+            description: Resource identifier (numeric primary key).
+        responses:
+          '200':
+            description: Download URL for resource.
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    download_url:
+                      type: string
+                      description: Direct API endpoint for download, or external URL.
+                    is_external:
+                      type: boolean
+                    filename:
+                      type: string
+                    file_size:
+                      type: integer
+                      nullable: true
+                    mime_type:
+                      type: string
+                      nullable: true
+                    resource:
+                      $ref: '#/components/schemas/LessonResource'
+                examples:
+                  direct_api:
+                    summary: Direct API download endpoint
+                    value:
+                      download_url: "https://api.eazzy.local/api/resources/123/download"
+                      is_external: false
+                      filename: "Lecture_Slides.pdf"
+                      file_size: 2048576
+                      mime_type: "application/pdf"
+                  external_url:
+                    summary: External resource link
+                    value:
+                      download_url: "https://example.com/resource.pdf"
+                      is_external: true
+                      filename: "External Resource.pdf"
+                      file_size: null
+                      mime_type: null
+          '403':
+            description: Access denied.
+          '404':
+            description: Resource not found.
+
+    /api/resources/{resourceId}/download:
+      get:
+        tags: [Catalog]
+        summary: Directly download a lesson resource file.
+        description: |
+          Streams the resource file from the API with proper headers. Only available for storage-backed resources.
+        parameters:
+          - name: resourceId
+            in: path
+            required: true
+            schema:
+              type: integer
+            description: Resource identifier (numeric primary key).
+        responses:
+          '200':
+            description: Binary file content.
+            content:
+              application/pdf:
+                schema:
+                  type: string
+                  format: binary
+                examples:
+                  pdf:
+                    summary: PDF file download
+                    value: "<binary PDF content>"
+              image/png:
+                schema:
+                  type: string
+                  format: binary
+                examples:
+                  png:
+                    summary: PNG image download
+                    value: "<binary PNG content>"
+          '403':
+            description: Access denied.
+          '404':
+            description: Resource not found.
   /api/v1/auth/login:
     post:
       tags: [Auth]

@@ -10,9 +10,51 @@ use App\Models\QuizOption;
 use App\Models\QuizQuestion;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class QuizController extends Controller
 {
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $query = Quiz::query()
+            ->with(['lesson:id,title,module_id', 'lesson.module:id,title'])
+            ->withCount('questions')
+            ->orderBy('created_at', 'desc');
+
+        if ($request->filled('lesson_id')) {
+            $query->where('lesson_id', $request->integer('lesson_id'));
+        }
+
+        if ($request->filled('is_published')) {
+            $query->where('is_published', $request->boolean('is_published'));
+        }
+
+        if ($request->filled('is_mandatory')) {
+            $query->where('is_mandatory', $request->boolean('is_mandatory'));
+        }
+
+        if ($request->filled('search')) {
+            $query->where('title', 'like', '%' . $request->string('search') . '%');
+        }
+
+        $quizzes = $query->paginate($request->integer('per_page', 15))->withQueryString();
+
+        return QuizResource::collection($quizzes);
+    }
+
+    public function lessonQuiz(Lesson $lesson): JsonResponse
+    {
+        $quiz = $lesson->quiz;
+
+        if (! $quiz) {
+            return response()->json(['message' => 'No quiz found for this lesson'], 404);
+        }
+
+        $quiz->load(['questions.options']);
+
+        return response()->json(['quiz' => new QuizResource($quiz)]);
+    }
+
     public function store(StoreQuizRequest $request): JsonResponse
     {
         $lesson = Lesson::findOrFail($request->lesson_id);
