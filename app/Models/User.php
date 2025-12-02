@@ -87,6 +87,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Enrollment::class);
     }
 
+    public function modules(): HasMany
+    {
+        return $this->hasMany(Module::class, 'professor_id');
+    }
+
     public function enrolledModules(): BelongsToMany
     {
         return $this->belongsToMany(Module::class, 'enrollments')->withTimestamps();

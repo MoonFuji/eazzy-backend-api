@@ -22,79 +22,103 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $admin = User::query()->updateOrCreate(
-            ['email' => 'admin@example.com'],
-            [
-                'full_name'         => 'Test Admin',
-                'password'          => 'password',
-                'role'              => User::ROLE_ADMIN,
-                'email_verified_at' => now(),
-                'is_active'         => true,
-            ]
-        );
+        // Seed admin, professor, and student
+        $admin = User::query()->updateOrCreate([
+            'email' => 'admin@example.com'], [
+            'full_name'         => 'Test Admin',
+            'password'          => 'password',
+            'role'              => User::ROLE_ADMIN,
+            'email_verified_at' => now(),
+            'is_active'         => true,
+        ]);
 
-        $professor = User::query()->updateOrCreate(
-            ['email' => 'professor@example.com'],
-            [
-                'full_name'         => 'Test Professor',
-                'password'          => 'password',
-                'role'              => User::ROLE_PROFESSOR,
-                'email_verified_at' => now(),
-                'is_active'         => true,
-            ]
-        );
+        $professor = User::query()->updateOrCreate([
+            'email' => 'professor@example.com'], [
+            'full_name'         => 'Test Professor',
+            'password'          => 'password',
+            'role'              => User::ROLE_PROFESSOR,
+            'email_verified_at' => now(),
+            'is_active'         => true,
+        ]);
 
-        $student = User::query()->updateOrCreate(
-            ['email' => 'student@example.com'],
-            [
-                'full_name'         => 'Test Student',
-                'password'          => 'password',
-                'role'              => User::ROLE_STUDENT,
-                'email_verified_at' => now(),
-                'is_active'         => true,
-            ]
-        );
+        $student = User::query()->updateOrCreate([
+            'email' => 'student@example.com'], [
+            'full_name'         => 'Test Student',
+            'password'          => 'password',
+            'role'              => User::ROLE_STUDENT,
+            'email_verified_at' => now(),
+            'is_active'         => true,
+        ]);
 
+        // Seed professor modules with offers, lessons, quizzes, resources
+        $professorModules = [];
+        foreach (['Personal Finance', 'Budgeting Mastery', 'Credit Essentials'] as $idx => $title) {
+            $module = Module::create([
+                'title'                      => $title,
+                'slug'                       => Str::slug($title),
+                'subtitle'                   => $title . ' Subtitle',
+                'description'                => 'Learn about ' . strtolower($title),
+                'level'                      => 'second_year',
+                'semester'                   => Offer::SEMESTER_FIRST,
+                'tags'                       => [$title],
+                'estimated_duration_minutes' => 120 + $idx * 30,
+                'thumbnail_url'              => 'https://cdn.example.com/modules/' . Str::slug($title) . '.jpg',
+                'order_index'                => $idx + 1,
+                'is_published'               => true,
+                'published_at'               => now()->subDays(10 + $idx * 2),
+                'professor_id'               => $professor->id,
+            ]);
+
+            // Attach lessons
+            $lessons = Lesson::factory()->count(2)->state([
+                'is_published' => true,
+                'published_at' => now()->subDays(5),
+            ])->create(['module_id' => $module->id]);
+
+            foreach ($lessons as $lesson) {
+                // Attach quiz to each lesson
+                $quiz = Quiz::factory()->published()->create(['lesson_id' => $lesson->id]);
+                foreach (QuizQuestion::factory()->count(2)->create(['quiz_id' => $quiz->id]) as $question) {
+                    QuizOption::factory()->count(3)->create(['quiz_question_id' => $question->id]);
+                }
+                // Attach resources
+                LessonResource::factory()->count(1)->create(['lesson_id' => $lesson->id]);
+            }
+
+            // Create offers for the module
+            $this->syncModuleOffers($module, 15000 + $idx * 2000, 25000 + $idx * 3000);
+
+            $professorModules[] = $module;
+        }
+
+        // Student "buys" (enrolls in) the professor's modules via offers
+        foreach ($professorModules as $module) {
+            // Simulate purchase/enrollment
+            $enrollment = $module->enrollments()->updateOrCreate([
+                'user_id' => $student->id,
+            ], [
+                'status'      => 'active',
+                'enrolled_at' => now()->subDays(2),
+            ]);
+
+            // Find an offer for the module
+            $offer = $module->offers()->first();
+            if ($offer) {
+                // Create a payment for the enrollment
+                \App\Models\Payment::create([
+                    'user_id'      => $student->id,
+                    'offer_id'     => $offer->id,
+                    'amount_cents' => $offer->price_cents ?? 15000,
+                    'status'       => 'paid',
+                    'provider'     => 'seeded',
+                    'paid_at'      => now()->subDays(1),
+                    'reference'    => 'SEED-' . uniqid(),
+                ]);
+            }
+        }
+
+        // Seed first year program as before
         $this->seedFirstYearProgram();
-
-        Module::factory()
-            ->count(4)
-            ->state(function () {
-                $level = fake()->randomElement(['second_year', 'third_year', 'adult_learning']);
-
-                return [
-                    'level'        => $level,
-                    'semester'     => fake()->randomElement([Offer::SEMESTER_FIRST, Offer::SEMESTER_SECOND]),
-                    'is_published' => true,
-                    'published_at' => now()->subDays(fake()->numberBetween(15, 150)),
-                ];
-            })
-            ->has(
-                Lesson::factory()
-                    ->count(3)
-                    ->state(fn() => [
-                        'is_published' => true,
-                        'published_at' => now()->subDays(fake()->numberBetween(5, 90)),
-                        'order_index'  => fake()->numberBetween(1, 30),
-                    ])
-                    ->has(
-                        Quiz::factory()
-                            ->published()
-                            ->has(
-                                QuizQuestion::factory()
-                                    ->count(3)
-                                    ->has(QuizOption::factory()->count(4), 'options'),
-                                'questions'
-                            ),
-                        'quiz'
-                    )
-                    ->has(LessonResource::factory()->count(2), 'resources'),
-                'lessons'
-            )
-            ->create()
-            ->each(function (Module $module): void {
-                $this->syncModuleOffers($module);
-            });
 
         $this->command?->info('Seeded users: ' . implode(', ', [$admin->email, $professor->email, $student->email]));
     }
@@ -182,32 +206,14 @@ class DatabaseSeeder extends Seeder
 
         foreach ($moduleDefinitions as $semester => $modules) {
             foreach ($modules as $definition) {
-                $module = Module::factory()
-                    ->has(
-                        Lesson::factory()
-                            ->count(4)
-                            ->state(fn() => [
-                                'is_published' => true,
-                                'published_at' => now()->subDays(fake()->numberBetween(5, 75)),
-                                'order_index'  => fake()->numberBetween(1, 40),
-                            ])
-                            ->has(
-                                Quiz::factory()
-                                    ->published()
-                                    ->has(
-                                        QuizQuestion::factory()
-                                            ->count(3)
-                                            ->has(QuizOption::factory()->count(4), 'options'),
-                                        'questions'
-                                    ),
-                                'quiz'
-                            )
-                            ->has(LessonResource::factory()->count(2), 'resources'),
-                        'lessons'
-                    )
-                    ->create([
+                $slug   = Str::slug($definition['title'] . '-' . $semester);
+                $module = Module::query()->updateOrCreate(
+                    [
+                        'slug' => $slug,
+                    ],
+                    [
                         'title'                      => $definition['title'],
-                        'slug'                       => Str::slug($definition['title'] . '-' . $semester),
+                        'slug'                       => $slug,
                         'subtitle'                   => $definition['subtitle'],
                         'description'                => $definition['description'],
                         'level'                      => 'first_year',
@@ -218,7 +224,22 @@ class DatabaseSeeder extends Seeder
                         'order_index'                => $orderIndex++,
                         'is_published'               => true,
                         'published_at'               => now()->subDays(fake()->numberBetween(10, 180)),
-                    ]);
+                    ]
+                );
+
+                // Attach lessons, quizzes, resources only if module was newly created
+                if ($module->wasRecentlyCreated) {
+                    $module->lessons()->saveMany(
+                        Lesson::factory()
+                            ->count(4)
+                            ->state(fn() => [
+                                'is_published' => true,
+                                'published_at' => now()->subDays(fake()->numberBetween(5, 75)),
+                                'order_index'  => fake()->numberBetween(1, 40),
+                            ])
+                            ->create()
+                    );
+                }
 
                 $this->syncModuleOffers($module, 18000, 32000);
             }

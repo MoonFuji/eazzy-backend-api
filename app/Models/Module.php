@@ -11,6 +11,7 @@ class Module extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'professor_id',
         'title',
         'slug',
         'subtitle',
@@ -36,6 +37,11 @@ class Module extends Model
     public function lessons()
     {
         return $this->hasMany(Lesson::class)->orderBy('order_index');
+    }
+
+    public function professor()
+    {
+        return $this->belongsTo(User::class, 'professor_id');
     }
 
     public function enrollments()
