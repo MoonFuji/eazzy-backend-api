@@ -33,6 +33,90 @@
     ],
     "item": [
         {
+            "name": "Lesson Thumbnails",
+            "item": [
+                {
+                    "name": "Get Lesson Thumbnail URL",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/lessons/{{lessonId}}/thumbnail",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lessonId}}",
+                                "thumbnail"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Stream Lesson Thumbnail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/lessons/{{lessonId}}/thumbnail/stream",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lessonId}}",
+                                "thumbnail",
+                                "stream"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Download Lesson Thumbnail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/lessons/{{lessonId}}/thumbnail/download",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lessonId}}",
+                                "thumbnail",
+                                "download"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
             "name": "Lesson Resources",
             "item": [
                 {

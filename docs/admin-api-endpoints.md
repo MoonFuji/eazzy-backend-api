@@ -1149,6 +1149,58 @@ POST /admin/lessons/{lesson_id}/video
 |-------|------|-------------|
 | `video` | file | Video file (mp4, webm, quicktime), max 200MB |
 
+**Response (202):**
+```json
+{
+  "message": "Video uploaded successfully. Transcoding has been queued.",
+  "asset": {
+    "id": 1,
+    "lesson_id": 5,
+    "source_path": "lessons/5/source/video.mp4",
+    "manifest_path": "lessons/5/master.m3u8",
+    "segment_prefix": "lessons/5/segments/segment",
+    "transcode_status": "pending",
+    "thumbnail_path": null,
+    "duration_seconds": null,
+    "file_size_mb": null,
+    "segment_count": 0
+  }
+}
+```
+
+---
+
+### Upload Lesson Thumbnail
+```
+POST /admin/lessons/{lesson_id}/thumbnail
+```
+
+**Request Body:** `multipart/form-data`
+| Field | Type | Description |
+|-------|------|-------------|
+| `thumbnail` | file | Thumbnail image (jpg, png, webp), max 10MB |
+
+**Response (201):**
+```json
+{
+  "message": "Thumbnail uploaded successfully.",
+  "asset": {
+    "id": 1,
+    "lesson_id": 5,
+    "thumbnail_path": "lessons/5/thumbnails/uuid.jpg",
+    "transcode_status": "missing_source",
+    "duration_seconds": null,
+    "file_size_mb": null
+  }
+}
+```
+
+**Notes:**
+- Admins can upload thumbnails independently of video files
+- Thumbnails are stored on MinIO at `lessons/{lesson_id}/thumbnails/{uuid}.{ext}`
+- Previous thumbnails are automatically deleted when a new one is uploaded
+- The thumbnail is optional but recommended for lesson visibility
+
 ---
 
 ## Quizzes Management

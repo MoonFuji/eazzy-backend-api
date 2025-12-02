@@ -1,12 +1,199 @@
-# Lesson Resources API for Flutter
+# Lesson Resources & Thumbnails API for Flutter
 
-This documentation covers the endpoints for downloading lesson resources (PDFs, images, documents, etc.) in the Flutter app.
+This documentation covers the endpoints for downloading lesson resources (PDFs, images, documents, etc.) and lesson thumbnails in the Flutter app.
 
 ## Authentication
 
 All endpoints require authentication via the `Authorization: Bearer {token}` header.
 
 ## Endpoints
+
+### Lesson Thumbnails
+
+---
+
+### 1. Get Lesson Thumbnail URL
+
+Get the thumbnail image URL for a lesson. The user must be enrolled in the module that contains this lesson.
+
+```
+GET /api/lessons/{lesson_id}/thumbnail
+```
+
+**Headers:**
+```
+Authorization: Bearer {token}
+```
+
+**Response (200 OK):**
+```json
+{
+  "thumbnail_url": "/api/lessons/{lesson}/thumbnail/stream",
+  "lesson_id": 5,
+  "lesson_title": "Why Budgets Matter"
+}
+```
+
+**Response (404 Not Found):**
+```json
+{
+  "message": "No thumbnail available for this lesson."
+}
+```
+
+---
+
+### 2. Stream Lesson Thumbnail (Recommended for Flutter)
+
+Stream the thumbnail image directly for display in the Flutter app. This is the **recommended approach** for showing lesson thumbnails in UI.
+
+```
+GET /api/lessons/{lesson_id}/thumbnail/stream
+```
+
+**Headers:**
+```
+Authorization: Bearer {token}
+```
+
+**Response:** Binary image data with inline disposition
+```
+Content-Type: image/jpeg (or image/png, image/webp)
+Content-Disposition: inline
+Cache-Control: public, max-age=86400
+```
+
+**Advantages:**
+- Direct streaming without downloading to disk
+- Cached for 24 hours
+- Efficient for displaying in lists and detail views
+- Supports JPEG, PNG, and WebP formats
+
+---
+
+### 3. Download Lesson Thumbnail
+
+Download the thumbnail file to local storage. Use this when you need to cache the thumbnail locally for offline access.
+
+```
+GET /api/lessons/{lesson_id}/thumbnail/download
+```
+
+**Headers:**
+```
+Authorization: Bearer {token}
+```
+
+**Response:** Binary image data with attachment disposition
+```
+Content-Type: image/jpeg (or image/png, image/webp)
+Content-Disposition: attachment; filename="lesson-slug-thumbnail.jpg"
+```
+
+---
+
+### Flutter Implementation Example - Thumbnails
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
+class LessonThumbnailWidget extends StatelessWidget {
+  final int lessonId;
+  final String lessonTitle;
+  
+  const LessonThumbnailWidget({
+    Key? key,
+    required this.lessonId,
+    required this.lessonTitle,
+  }) : super(key: key);
+  
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: _getThumbnailUrl(context),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Container(
+            width: double.infinity,
+            height: 200,
+            color: Colors.grey[300],
+            child: const Center(child: CircularProgressIndicator()),
+          );
+        }
+        
+        if (snapshot.hasError || snapshot.data == null) {
+          return Container(
+            width: double.infinity,
+            height: 200,
+            color: Colors.grey[300],
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.image_not_supported, size: 48, color: Colors.grey[600]),
+                  const SizedBox(height: 8),
+                  Text('No thumbnail available', style: TextStyle(color: Colors.grey[600])),
+                ],
+              ),
+            ),
+          );
+        }
+        
+        final thumbnailUrl = snapshot.data!;
+        
+        return CachedNetworkImage(
+          imageUrl: thumbnailUrl,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: 200,
+          placeholder: (context, url) => Container(
+            color: Colors.grey[300],
+            child: const Center(child: CircularProgressIndicator()),
+          ),
+          errorWidget: (context, url, error) => Container(
+            color: Colors.grey[300],
+            child: Center(
+              child: Icon(Icons.broken_image, size: 48, color: Colors.grey[600]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+  
+  Future<String?> _getThumbnailUrl(BuildContext context) async {
+    try {
+      final response = await dio.get(
+        '/api/lessons/$lessonId/thumbnail',
+      );
+      
+      if (response.statusCode == 200) {
+        return response.data['thumbnail_url'];
+      }
+    } catch (e) {
+      print('Error fetching thumbnail: $e');
+    }
+    return null;
+  }
+}
+```
+
+**Or use direct streaming URL (simpler approach):**
+
+```dart
+CachedNetworkImage(
+  imageUrl: 'https://api.example.com/api/lessons/$lessonId/thumbnail/stream',
+  fit: BoxFit.cover,
+  headers: {
+    'Authorization': 'Bearer $token',
+  },
+)
+```
+
+---
+
+## Lesson Resources (PDF, Images, Documents)
 
 ### 1. List Lesson Resources
 

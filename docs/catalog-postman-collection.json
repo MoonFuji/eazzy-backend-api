@@ -401,6 +401,89 @@
                     }
                 },
                 {
+                    "name": "Get Lesson Thumbnail URL",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lessons/{{lesson_id}}/thumbnail",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lesson_id}}",
+                                "thumbnail"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Stream Lesson Thumbnail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lessons/{{lesson_id}}/thumbnail/stream",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lesson_id}}",
+                                "thumbnail",
+                                "stream"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Download Lesson Thumbnail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lessons/{{lesson_id}}/thumbnail/download",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lesson_id}}",
+                                "thumbnail",
+                                "download"
+                            ]
+                        }
+                    }
+                },
+                {
                     "name": "Mock Payment Success",
                     "request": {
                         "method": "POST",

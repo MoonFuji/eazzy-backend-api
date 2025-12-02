@@ -1929,6 +1929,49 @@
                             ]
                         }
                     }
+                },
+                {
+                    "name": "Upload Lesson Thumbnail",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{adminToken}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "multipart/form-data"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/lessons/{{lessonId}}/thumbnail",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lessonId}}",
+                                "thumbnail"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "thumbnail",
+                                    "type": "file",
+                                    "src": "lesson-thumbnail.jpg"
+                                }
+                            ]
+                        }
+                    }
                 }
             ]
         },

@@ -265,6 +265,53 @@ Lessons belong directly to a module.
 - Returns `404` if lesson is unpublished or parent module is unpublished.
 - Response includes the lesson, ordered resources, and a light parent module stub (`id`, `title`, `slug`).
 
+### Get Lesson Thumbnail
+- **GET** `/api/lessons/{lesson}/thumbnail`
+- Retrieves the thumbnail URL for a lesson (student access only, requires enrollment).
+- Returns the API endpoint for streaming/downloading the thumbnail image.
+- Response `200`:
+  ```json
+  {
+    "thumbnail_url": "/api/lessons/{lesson}/thumbnail/stream",
+    "lesson_id": 5,
+    "lesson_title": "Why Budgets Matter"
+  }
+  ```
+- Response `404` if no thumbnail is available:
+  ```json
+  {
+    "message": "No thumbnail available for this lesson."
+  }
+  ```
+- Response `403` if user is not enrolled:
+  ```json
+  {
+    "message": "You are not enrolled in this module."
+  }
+  ```
+
+### Stream Lesson Thumbnail (Recommended for Flutter)
+- **GET** `/api/lessons/{lesson}/thumbnail/stream`
+- Streams the thumbnail image inline for direct display in Flutter UI.
+- Most efficient for showing thumbnails in lesson lists or detail views.
+- Returns `image/jpeg`, `image/png`, or `image/webp` depending on uploaded format.
+- Caches for 24 hours (`Cache-Control: public, max-age=86400`).
+- Response `200`: Binary image data
+  ```
+  Content-Type: image/jpeg
+  Content-Disposition: inline
+  ```
+
+### Download Lesson Thumbnail
+- **GET** `/api/lessons/{lesson}/thumbnail/download`
+- Downloads the thumbnail file to the device.
+- Useful for offline access or local caching in Flutter.
+- Returns file as attachment:
+  ```
+  Content-Type: image/jpeg
+  Content-Disposition: attachment; filename="lesson-slug-thumbnail.jpg"
+  ```
+
 ### Lesson Quiz
 - **GET** `/api/catalog/lessons/{lesson}/quiz`
 - Returns the published quiz for the lesson, including all questions and options.

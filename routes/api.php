@@ -25,6 +25,7 @@ use App\Http\Controllers\LessonDownloadController;
 use App\Http\Controllers\LessonManifestController;
 use App\Http\Controllers\LessonResourceController;
 use App\Http\Controllers\LessonSegmentController;
+use App\Http\Controllers\LessonThumbnailController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\Professor\DashboardController as ProfessorDashboardController;
 use App\Http\Controllers\QuizController;
@@ -69,6 +70,17 @@ Route::middleware(['auth:sanctum', 'device.session'])->group(function () {
     Route::post('lessons/{lesson}/downloads/complete', [LessonDownloadController::class, 'complete'])
         ->middleware('throttle:30,1')
         ->name('lessons.downloads.complete');
+
+    // Lesson thumbnail endpoints
+    Route::get('lessons/{lesson}/thumbnail', [LessonThumbnailController::class, 'getThumbnailUrl'])
+        ->middleware('throttle:30,1')
+        ->name('lessons.thumbnail.url');
+    Route::get('lessons/{lesson}/thumbnail/stream', [LessonThumbnailController::class, 'stream'])
+        ->middleware('throttle:60,1')
+        ->name('lessons.thumbnail.stream');
+    Route::get('lessons/{lesson}/thumbnail/download', [LessonThumbnailController::class, 'download'])
+        ->middleware('throttle:30,1')
+        ->name('lessons.thumbnail.download');
 
     // Lesson resources (for students to download PDFs, images, etc.)
     Route::get('lessons/{lesson}/resources', [LessonResourceController::class, 'index'])
@@ -167,6 +179,8 @@ Route::prefix('admin')
         // Lesson video upload
         Route::post('lessons/{lesson}/video', [LessonVideoController::class, 'store'])
             ->name('admin.lessons.video.store');
+        Route::post('lessons/{lesson}/thumbnail', [LessonVideoController::class, 'uploadThumbnail'])
+            ->name('admin.lessons.thumbnail.upload');
 
         // Lesson assets management
         Route::get('lesson-assets', [AdminLessonAssetController::class, 'index'])->name('admin.lesson-assets.index');

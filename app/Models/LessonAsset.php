@@ -12,6 +12,12 @@ class LessonAsset extends Model
 {
     use HasFactory;
 
+    public const TRANSCODE_STATUS_MISSING_SOURCE = 'missing_source';
+    public const TRANSCODE_STATUS_PENDING        = 'pending';
+    public const TRANSCODE_STATUS_PROCESSING     = 'processing';
+    public const TRANSCODE_STATUS_READY          = 'ready';
+    public const TRANSCODE_STATUS_FAILED         = 'failed';
+
     protected $fillable = [
         'lesson_id',
         'manifest_path',
