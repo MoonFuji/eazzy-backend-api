@@ -103,10 +103,7 @@ jobs:
       - name: Rsync config files to VPS
         run: |
           rsync -avz \
-            --delete \
-            --exclude='.*' \
-            --exclude='vendor' \
-            --exclude='node_modules' \
+            --exclude='*' \
             --include='docker-compose.yml' \
             --include='traefik.yml' \
             --include='.env' \
@@ -133,15 +130,11 @@ jobs:
             set -e
             cd /root/eazzy_backend || exit 1
 
-            export REGISTRY=${{ env.REGISTRY }}
-            export IMAGE_BASE=${{ steps.repo.outputs.image_base }}
-            export IMAGE_TAG=latest
-
             echo "Pulling latest Docker images..."
-            docker compose pull
+            REGISTRY=${{ env.REGISTRY }} IMAGE_BASE=${{ steps.repo.outputs.image_base }} IMAGE_TAG=latest docker compose pull
 
             echo "Starting services..."
-            docker compose up -d
+            REGISTRY=${{ env.REGISTRY }} IMAGE_BASE=${{ steps.repo.outputs.image_base }} IMAGE_TAG=latest docker compose up -d
 
             echo "Waiting for services to stabilize..."
             sleep 15
