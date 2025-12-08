@@ -69,20 +69,6 @@ jobs:
           build-args: |
             APP_ENV=production
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php-action@v2
-        with:
-          php-version: '8.2'
-          tools: composer:2.7
-
-      - name: Cache composer dependencies
-        uses: actions/cache@v3
-        with:
-          path: vendor
-          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-composer-
-
       - name: Run Laravel unit tests
         run: |
           cp .env.example .env
