@@ -120,7 +120,7 @@ jobs:
             cd /root/eazzy_backend || exit 1
 
             # Save current running state
-            docker-compose ps > /tmp/pre-deploy-state.txt || true
+            docker compose ps > /tmp/pre-deploy-state.txt || true
             docker images | grep eazzy_backend > /tmp/pre-deploy-images.txt || true
 
             echo "Backup of pre-deployment state created"
@@ -134,16 +134,16 @@ jobs:
             cd /root/eazzy_backend || exit 1
 
             echo "Pulling latest Docker images..."
-            docker-compose pull
+            docker compose pull
 
             echo "Starting services..."
-            docker-compose up -d
+            docker compose up -d
 
             echo "Waiting for services to stabilize..."
             sleep 15
 
             echo "Container status:"
-            docker-compose ps
+            docker compose ps
           '
 
       - name: Health check
@@ -170,16 +170,16 @@ jobs:
             cd /root/eazzy_backend || exit 1
 
             echo "Stopping current containers..."
-            docker-compose down || true
+            docker compose down || true
 
             echo "Restarting with previous images..."
-            docker-compose up -d
+            docker compose up -d
 
             echo "Waiting for services to stabilize..."
             sleep 15
 
             echo "Current container status:"
-            docker-compose ps
+            docker compose ps
           '
           exit 1
 
