@@ -132,26 +132,25 @@ jobs:
       - name: Pull latest images and restart containers
         id: deploy
         run: |
-          ssh -i ~/.ssh/deploy_key root@${{ secrets.VPS_HOST }} \
-            REGISTRY="${{ env.REGISTRY }}" \
-            IMAGE_BASE="${{ steps.repo.outputs.image_base }}" \
-            IMAGE_TAG="latest" \
-            bash -s <<- 'EOFBASH'
-            set -e
-            cd /root/eazzy_backend || exit 1
+          ssh -i ~/.ssh/deploy_key root@${{ secrets.VPS_HOST }} bash << EOFBASH
+          set -e
+          export REGISTRY="${{ env.REGISTRY }}"
+          export IMAGE_BASE="${{ steps.repo.outputs.image_base }}"
+          export IMAGE_TAG="latest"
+          cd /root/eazzy_backend || exit 1
 
-            echo "Pulling latest Docker images..."
-            docker compose pull
+          echo "Pulling latest Docker images..."
+          docker compose pull
 
-            echo "Starting services..."
-            docker compose up -d
+          echo "Starting services..."
+          docker compose up -d
 
-            echo "Waiting for services to stabilize..."
-            sleep 15
+          echo "Waiting for services to stabilize..."
+          sleep 15
 
-            echo "Container status:"
-            docker compose ps
-            EOFBASH
+          echo "Container status:"
+          docker compose ps
+          EOFBASH
 
       - name: Health check
         id: health-check
