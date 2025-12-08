@@ -169,7 +169,7 @@ jobs:
         timeout-minutes: 5
         run: |
           for i in {1..30}; do
-            if curl -f -k https://eazzyedu.xyz/ 2>/dev/null; then
+            if curl -f -k https://eazzyedu.xyz/api/health 2>/dev/null; then
               echo "✓ Health check passed"
               exit 0
             fi

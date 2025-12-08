@@ -40,11 +40,11 @@ services:
       - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
       - "traefik.http.middlewares.redirect-to-https.redirectscheme.permanent=true"
       - "traefik.http.services.app.loadbalancer.server.port=8002"
-      - "traefik.http.services.app.loadbalancer.healthcheck.path=/"
+      - "traefik.http.services.app.loadbalancer.healthcheck.path=/api/health"
       - "traefik.http.services.app.loadbalancer.healthcheck.interval=10s"
       - "traefik.http.services.app.loadbalancer.healthcheck.timeout=3s"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8002/ || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8002/api/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
