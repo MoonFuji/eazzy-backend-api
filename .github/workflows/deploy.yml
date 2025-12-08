@@ -103,10 +103,11 @@ jobs:
       - name: Rsync config files to VPS
         run: |
           rsync -avz \
-            --exclude='*' \
-            --include='docker-compose.yml' \
-            --include='traefik.yml' \
-            --include='.env' \
+            --delete \
+            --filter='+ docker-compose.yml' \
+            --filter='+ traefik.yml' \
+            --filter='+ .env' \
+            --filter='- *' \
             -e "ssh -i ~/.ssh/deploy_key" \
             . root@${{ secrets.VPS_HOST }}:/root/eazzy_backend/
 
