@@ -1,0 +1,11 @@
+# Dynamic configuration for Traefik
+# Note: App service is configured via Docker labels in docker-compose.yml
+# This file can be used for additional routers, middlewares, or services if needed
+
+http:
+  middlewares:
+    # Global HTTPS redirect middleware (used by Docker labels)
+    redirect-to-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
