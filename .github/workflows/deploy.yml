@@ -138,16 +138,16 @@ jobs:
             export IMAGE_TAG=latest
 
             echo "Pulling latest Docker images..."
-            docker-compose pull
+            docker compose pull
 
             echo "Starting services..."
-            docker-compose up -d
+            docker compose up -d
 
             echo "Waiting for services to stabilize..."
             sleep 15
 
             echo "Container status:"
-            docker-compose ps
+            docker compose ps
           "
 
       - name: Health check
