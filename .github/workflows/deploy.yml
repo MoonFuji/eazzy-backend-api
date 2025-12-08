@@ -72,12 +72,12 @@ jobs:
           build-args: |
             APP_ENV=production
 
-      - name: Run Laravel unit tests
+      - name: Run Laravel tests
         run: |
           cp .env.example .env
           composer install --no-interaction --no-progress
           php artisan key:generate --no-interaction
-          ./vendor/bin/phpunit tests/Unit --no-coverage
+          ./vendor/bin/phpunit --no-coverage
 
       - name: Save current image tags for rollback
         run: |
@@ -112,6 +112,7 @@ jobs:
             --filter='+ traefik.yml' \
             --filter='+ traefik-dynamic.yml' \
             --filter='+ .env' \
+            --filter='- docker-compose.override.yml' \
             --filter='- *' \
             -e "ssh -i ~/.ssh/deploy_key" \
             . root@${{ secrets.VPS_HOST }}:/root/eazzy_backend/
@@ -134,16 +135,23 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key root@${{ secrets.VPS_HOST }} bash << EOFBASH
           set -e
+          cd /root/eazzy_backend || exit 1
+
+          # Set environment variables for docker-compose
           export REGISTRY="${{ env.REGISTRY }}"
           export IMAGE_BASE="${{ steps.repo.outputs.image_base }}"
           export IMAGE_TAG="latest"
-          cd /root/eazzy_backend || exit 1
+
+          echo "Environment variables:"
+          echo "REGISTRY=\$REGISTRY"
+          echo "IMAGE_BASE=\$IMAGE_BASE"
+          echo "IMAGE_TAG=\$IMAGE_TAG"
 
           echo "Pulling latest Docker images..."
-          docker compose pull
+          REGISTRY="\$REGISTRY" IMAGE_BASE="\$IMAGE_BASE" IMAGE_TAG="\$IMAGE_TAG" docker compose pull
 
           echo "Starting services..."
-          docker compose up -d
+          REGISTRY="\$REGISTRY" IMAGE_BASE="\$IMAGE_BASE" IMAGE_TAG="\$IMAGE_TAG" docker compose up -d
 
           echo "Waiting for services to stabilize..."
           sleep 15
