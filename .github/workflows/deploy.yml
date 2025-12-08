@@ -130,7 +130,7 @@ jobs:
             REGISTRY="${{ env.REGISTRY }}" \
             IMAGE_BASE="${{ steps.repo.outputs.image_base }}" \
             IMAGE_TAG="latest" \
-            bash -s << 'EOFBASH'
+            bash -s <<- 'EOFBASH'
             set -e
             cd /root/eazzy_backend || exit 1
 
@@ -145,7 +145,7 @@ jobs:
 
             echo "Container status:"
             docker compose ps
-EOFBASH
+            EOFBASH
 
       - name: Health check
         id: health-check

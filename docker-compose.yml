@@ -134,7 +134,7 @@ services:
       - app-network
 
   traefik:
-    image: traefik:v2.10
+    image: traefik:v3.6.4
     restart: unless-stopped
     command:
       - --api.insecure=false
@@ -142,8 +142,7 @@ services:
       - --providers.docker.exposedbydefault=false
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
-      - --entrypoints.web.http.redirections.entrypoint.main=websecure
-      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.web.http.redirections.entrypoint=websecure
       - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
       - --certificatesresolvers.letsencrypt.acme.email=admin@eazzyedu.xyz
       - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
