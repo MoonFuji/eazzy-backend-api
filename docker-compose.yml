@@ -1,11 +1,6 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        APP_ENV: production
-    image: eazzy_backend_app:latest
+    image: ${REGISTRY:-ghcr.io}/${IMAGE_BASE}/app:${IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
       - "8002:8002"
@@ -77,12 +72,7 @@ services:
       - app-network
 
   queue:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        APP_ENV: production
-    image: eazzy_backend_queue:latest
+    image: ${REGISTRY:-ghcr.io}/${IMAGE_BASE}/queue:${IMAGE_TAG:-latest}
     command: php artisan queue:work --queue=media,default --sleep=3 --tries=3
     restart: unless-stopped
     depends_on:
