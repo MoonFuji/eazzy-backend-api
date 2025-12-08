@@ -21,6 +21,7 @@ RUN apt-get update \
     libpng-dev \
     libjpeg-dev \
     libfreetype6-dev \
+    ffmpeg \
   && docker-php-ext-configure gd --with-freetype --with-jpeg \
   && docker-php-ext-install pdo_pgsql mbstring exif pcntl bcmath zip gd sockets \
   && pecl install redis \
@@ -38,7 +39,8 @@ RUN docker-php-ext-install opcache \
   echo 'opcache.memory_consumption=256'; \
   echo 'opcache.interned_strings_buffer=32'; \
   echo 'opcache.max_accelerated_files=20000'; \
-  echo 'opcache.validate_timestamps=0'; \
+  echo 'opcache.validate_timestamps=1'; \
+  echo 'opcache.revalidate_freq=0'; \
  } > /usr/local/etc/php/conf.d/opcache.ini
 
 # Provide composer binary from the official composer image

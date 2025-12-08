@@ -1,0 +1,466 @@
+{
+    "info": {
+        "name": "Eazzy Quiz APIs",
+        "description": "Admin quiz management and student quiz attempt endpoints for quizzes, questions, and attempts.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+        }
+    },
+    "item": [
+        {
+            "name": "Admin Quiz Management",
+            "item": [
+                {
+                    "name": "Create Quiz",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Budgeting Fundamentals Quiz\",\n  \"is_mandatory\": false,\n  \"time_limit\": 30,\n  \"passing_score\": 70,\n  \"is_published\": true,\n  \"lesson_id\": {{lesson_id}}\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/admin/quizzes",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "quizzes"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Update Quiz",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Updated Quiz Title\",\n  \"passing_score\": 75\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/admin/quizzes/{{quiz_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "quizzes",
+                                "{{quiz_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Show Quiz",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/quizzes/{{quiz_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "quizzes",
+                                "{{quiz_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Quiz",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/quizzes/{{quiz_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "quizzes",
+                                "{{quiz_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Question with Options",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"prompt\": \"What is the recommended monthly savings percentage?\",\n  \"type\": \"single_choice\",\n  \"order_index\": 0,\n  \"options\": [\n    {\"text\": \"5-10%\", \"is_correct\": false},\n    {\"text\": \"10-20%\", \"is_correct\": true},\n    {\"text\": \"20-30%\", \"is_correct\": false},\n    {\"text\": \"30-50%\", \"is_correct\": false}\n  ]\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/admin/quizzes/{{quiz_id}}/questions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "quizzes",
+                                "{{quiz_id}}",
+                                "questions"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Update Question",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"prompt\": \"Updated question prompt?\",\n  \"order_index\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/admin/questions/{{question_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "questions",
+                                "{{question_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Question",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/questions/{{question_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "questions",
+                                "{{question_id}}"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Student Catalog - Get Quiz",
+            "item": [
+                {
+                    "name": "Get Quiz for Lesson",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalog/lessons/{{lesson_id}}/quiz",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalog",
+                                "lessons",
+                                "{{lesson_id}}",
+                                "quiz"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Student Quiz Attempts",
+            "item": [
+                {
+                    "name": "Start Quiz Attempt",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quizzes/{{quiz_id}}/attempts",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quizzes",
+                                "{{quiz_id}}",
+                                "attempts"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Submit Single Choice Answer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"question_id\": {{question_id}},\n  \"option_id\": 2\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/quizzes/{{quiz_id}}/attempts/{{attempt_id}}/answers",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quizzes",
+                                "{{quiz_id}}",
+                                "attempts",
+                                "{{attempt_id}}",
+                                "answers"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Submit Multi Choice Answer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"question_id\": {{question_id}},\n  \"selected_option_ids\": [5, 6]\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/quizzes/{{quiz_id}}/attempts/{{attempt_id}}/answers",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quizzes",
+                                "{{quiz_id}}",
+                                "attempts",
+                                "{{attempt_id}}",
+                                "answers"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Complete Quiz Attempt",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quizzes/{{quiz_id}}/attempts/{{attempt_id}}/complete",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quizzes",
+                                "{{quiz_id}}",
+                                "attempts",
+                                "{{attempt_id}}",
+                                "complete"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "View Attempt History",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quizzes/{{quiz_id}}/attempts/history",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quizzes",
+                                "{{quiz_id}}",
+                                "attempts",
+                                "history"
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8002/api"
+        },
+        {
+            "key": "admin_token",
+            "value": ""
+        },
+        {
+            "key": "student_token",
+            "value": ""
+        },
+        {
+            "key": "quiz_id",
+            "value": "1"
+        },
+        {
+            "key": "attempt_id",
+            "value": "1"
+        },
+        {
+            "key": "question_id",
+            "value": "1"
+        },
+        {
+            "key": "lesson_id",
+            "value": "1"
+        }
+    ]
+}

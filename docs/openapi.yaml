@@ -1,0 +1,1887 @@
+openapi: 3.1.0
+info:
+  title: Eazzy Backend API
+  version: 1.1.0
+  description: >-
+    Draft OpenAPI stubs for the Eazzy mobile backend. Fill in request/response
+    payloads as implementation progresses.
+servers:
+  - url: https://api.eazzy.local
+    description: Local development
+  - url: https://api.eazzy.prod
+    description: Production
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Authentication and account lifecycle
+  - name: Catalog
+    description: Modules, lessons, and resources
+  - name: Offers
+    description: Pricing plans and student purchases
+  - name: Enrollment
+    description: Module access and learning progress
+  - name: Quizzes
+    description: Quiz attempts and grading
+  - name: QA
+    description: Student-professor private messaging
+  - name: LiveSessions
+    description: Scheduling and attendance for live sessions
+  - name: Payments
+    description: BaridiMob payment workflows
+  - name: Admin
+    description: Administrative endpoints
+  - name: Downloads
+    description: Offline DRM download workflow (license exchange, telemetry, segment proxy)
+paths:
+      /api/admin/dashboard:
+        get:
+          tags: [Admin]
+          summary: Get dashboard statistics.
+          responses:
+            '200':
+              description: Dashboard statistics.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      users:
+                        type: object
+                      content:
+                        type: object
+                      enrollments:
+                        type: object
+                      payments:
+                        type: object
+                      engagement:
+                        type: object
+                      downloads:
+                        type: object
+                      assets:
+                        type: object
+                  examples:
+                    default:
+                      value:
+                        users: { total: 150, students: 140, professors: 8, admins: 2, active: 145, verified: 130, new_today: 5, new_week: 25 }
+                        content: { modules: 12, published_modules: 10, lessons: 85, published_lessons: 80, quizzes: 45, published_quizzes: 40 }
+                        enrollments: { total: 500, active: 480, new_today: 10, new_week: 45 }
+                        payments: { total_count: 200, paid_count: 180, total_revenue: 5000000, revenue_today: 50000, revenue_week: 250000, revenue_month: 800000 }
+                        engagement: { active_sessions: 50, sessions_today: 120, progress_records: 2000, completed_lessons: 1500, quiz_attempts: 800, quiz_attempts_today: 25 }
+                        downloads: { total: 300, active: 280, revoked: 20, today: 15 }
+                        assets: { total: 85, ready: 80, pending: 2, processing: 1, failed: 2 }
+
+      /api/admin/dashboard/activity:
+        get:
+          tags: [Admin]
+          summary: Get recent activity for dashboard.
+          parameters:
+            - in: query
+              name: limit
+              schema:
+                type: integer
+              description: Number of items per category (default: 20)
+          responses:
+            '200':
+              description: Recent activity.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      recent_users:
+                        type: array
+                        items:
+                          type: object
+                      recent_enrollments:
+                        type: array
+                        items:
+                          type: object
+                      recent_payments:
+                        type: array
+                        items:
+                          type: object
+                      recent_quiz_attempts:
+                        type: array
+                        items:
+                          type: object
+
+      /api/admin/dashboard/trends:
+        get:
+          tags: [Admin]
+          summary: Get dashboard trends.
+          parameters:
+            - in: query
+              name: days
+              schema:
+                type: integer
+              description: Number of days to analyze (default: 30)
+          responses:
+            '200':
+              description: Dashboard trends.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      period:
+                        type: object
+                      trends:
+                        type: array
+                        items:
+                          type: object
+
+      /api/admin/dashboard/top-content:
+        get:
+          tags: [Admin]
+          summary: Get top content for dashboard.
+          responses:
+            '200':
+              description: Top content.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      top_modules:
+                        type: array
+                        items:
+                          type: object
+                      top_lessons:
+                        type: array
+                        items:
+                          type: object
+                      top_quizzes:
+                        type: array
+                        items:
+                          type: object
+
+      /api/admin/users:
+        get:
+          tags: [Admin]
+          summary: List users.
+          parameters:
+            - in: query
+              name: search
+              schema:
+                type: string
+            - in: query
+              name: role
+              schema:
+                type: string
+            - in: query
+              name: is_active
+              schema:
+                type: boolean
+            - in: query
+              name: is_verified
+              schema:
+                type: boolean
+            - in: query
+              name: per_page
+              schema:
+                type: integer
+          responses:
+            '200':
+              description: Paginated user listing.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                      links:
+                        type: object
+                      meta:
+                        type: object
+
+        post:
+          tags: [Admin]
+          summary: Create a user.
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    full_name:
+                      type: string
+                    email:
+                      type: string
+                    password:
+                      type: string
+                    university_name:
+                      type: string
+                    faculty:
+                      type: string
+                    study_level:
+                      type: string
+                    phone:
+                      type: string
+                    language:
+                      type: string
+                    role:
+                      type: string
+                    is_active:
+                      type: boolean
+                    mark_verified:
+                      type: boolean
+          responses:
+            '201':
+              description: User created.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      user:
+                        type: object
+
+      /api/admin/users/{id}:
+        get:
+          tags: [Admin]
+          summary: Get user details.
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: integer
+          responses:
+            '200':
+              description: User details.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+
+        patch:
+          tags: [Admin]
+          summary: Update user.
+          requestBody:
+            required: false
+            content:
+              application/json:
+                schema:
+                  type: object
+          responses:
+            '200':
+              description: User updated.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      user:
+                        type: object
+
+        delete:
+          tags: [Admin]
+          summary: Delete user.
+          responses:
+            '204':
+              description: User deleted.
+
+      /api/admin/users/{id}/toggle-active:
+        post:
+          tags: [Admin]
+          summary: Toggle user active status.
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: integer
+          responses:
+            '200':
+              description: User active status toggled.
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                      message:
+                        type: string
+    /api/resources/{resourceId}/download-url:
+      get:
+        tags: [Catalog]
+        summary: Get a secure download URL for a lesson resource.
+        description: |
+          Returns a direct API endpoint for downloading the resource file. Never exposes raw MinIO/S3 URLs.
+          If the resource is an external link, returns the external URL.
+        parameters:
+          - name: resourceId
+            in: path
+            required: true
+            schema:
+              type: integer
+            description: Resource identifier (numeric primary key).
+        responses:
+          '200':
+            description: Download URL for resource.
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    download_url:
+                      type: string
+                      description: Direct API endpoint for download, or external URL.
+                    is_external:
+                      type: boolean
+                    filename:
+                      type: string
+                    file_size:
+                      type: integer
+                      nullable: true
+                    mime_type:
+                      type: string
+                      nullable: true
+                    resource:
+                      $ref: '#/components/schemas/LessonResource'
+                examples:
+                  direct_api:
+                    summary: Direct API download endpoint
+                    value:
+                      download_url: "https://api.eazzy.local/api/resources/123/download"
+                      is_external: false
+                      filename: "Lecture_Slides.pdf"
+                      file_size: 2048576
+                      mime_type: "application/pdf"
+                  external_url:
+                    summary: External resource link
+                    value:
+                      download_url: "https://example.com/resource.pdf"
+                      is_external: true
+                      filename: "External Resource.pdf"
+                      file_size: null
+                      mime_type: null
+          '403':
+            description: Access denied.
+          '404':
+            description: Resource not found.
+
+    /api/resources/{resourceId}/download:
+      get:
+        tags: [Catalog]
+        summary: Directly download a lesson resource file.
+        description: |
+          Streams the resource file from the API with proper headers. Only available for storage-backed resources.
+        parameters:
+          - name: resourceId
+            in: path
+            required: true
+            schema:
+              type: integer
+            description: Resource identifier (numeric primary key).
+        responses:
+          '200':
+            description: Binary file content.
+            content:
+              application/pdf:
+                schema:
+                  type: string
+                  format: binary
+                examples:
+                  pdf:
+                    summary: PDF file download
+                    value: "<binary PDF content>"
+              image/png:
+                schema:
+                  type: string
+                  format: binary
+                examples:
+                  png:
+                    summary: PNG image download
+                    value: "<binary PNG content>"
+          '403':
+            description: Access denied.
+          '404':
+            description: Resource not found.
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user credentials.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLoginRequest'
+      responses:
+        '200':
+          description: Login successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginResponse'
+        '401':
+          description: Invalid credentials.
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new student account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRegisterRequest'
+      responses:
+        '201':
+          description: Registration successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthRegisterResponse'
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke current access token.
+      responses:
+        '204':
+          description: Logout successful.
+  /api/catalog/modules:
+    get:
+      tags: [Catalog]
+      summary: List modules with optional filtering.
+      parameters:
+        - in: query
+          name: level
+          schema:
+            type: string
+          description: Filter by difficulty level (e.g. beginner, intermediate).
+        - in: query
+          name: tag
+          schema:
+            type: string
+          description: Comma-separated list of lowercase tags to match.
+        - in: query
+          name: search
+          schema:
+            type: string
+          description: Full-text search against title, subtitle, and description.
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: include_lessons
+          schema:
+            type: boolean
+          description: When true, embeds published lessons/resources for each module.
+      responses:
+        '200':
+          description: Paginated module listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedModuleResponse'
+  /api/catalog/my-modules:
+    get:
+      tags: [Catalog]
+      summary: List modules the authenticated student is enrolled in.
+      parameters:
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Paginated module listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedModuleResponse'
+        '401':
+          description: Unauthorized.
+  /api/catalog/modules/recent:
+    get:
+      tags: [Catalog]
+      summary: Fetch the most recently studied module for the current student.
+      responses:
+        '200':
+          description: Recent module detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecentModuleResponse'
+        '204':
+          description: No recent module available.
+        '401':
+          description: Unauthorized.
+  /api/catalog/modules/{moduleId}:
+    get:
+      tags: [Catalog]
+      summary: Retrieve a specific module.
+      parameters:
+        - $ref: '#/components/parameters/ModuleId'
+      responses:
+        '200':
+          description: Module detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Module'
+        '404':
+          description: Module not found.
+  /api/catalog/lessons/{lessonId}:
+    get:
+      tags: [Catalog]
+      summary: Retrieve lesson metadata and secure media URL if authorized.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: Lesson detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+        '403':
+          description: Access denied.
+  /api/lessons/{lessonId}/license:
+    post:
+      tags: [Downloads]
+      summary: Exchange a license token for the AES key/IV used to decrypt lesson segments.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonLicenseRequest'
+      responses:
+        '200':
+          description: License issued successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LessonLicensePayload'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Download access denied.
+  /api/lessons/{lessonId}/manifest:
+    get:
+      tags: [Downloads]
+      summary: Proxy an HLS manifest with signed segment URLs and EXT-X-KEY directives.
+      description: >-
+        Returns an on-the-fly generated playlist that points segments back to the
+        authenticated proxy instead of exposing raw MinIO object URLs. Requires
+        the same device session that fetched the lesson license.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [hls]
+            default: hls
+          description: Media format to return. Only `hls` is currently supported.
+      responses:
+        '200':
+          description: Manifest rewritten successfully.
+          content:
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+                description: Raw HLS manifest payload.
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Download access denied.
+        '404':
+          description: Lesson not ready for download.
+  /api/lessons/{lessonId}/segments/{segment}:
+    get:
+      tags: [Downloads]
+      summary: Stream an encrypted HLS segment via the authenticated proxy.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - $ref: '#/components/parameters/LessonSegment'
+      responses:
+        '200':
+          description: Encrypted transport segment payload.
+          content:
+            video/mp2t:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Access denied for this segment.
+        '404':
+          description: Segment not found.
+  /api/lessons/{lessonId}/downloads/complete:
+    post:
+      tags: [Downloads]
+      summary: Record client telemetry once an offline download finishes syncing.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonDownloadCompleteRequest'
+      responses:
+        '200':
+          description: Download recorded successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonDownloadCompleteResponse'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Download access denied.
+  /api/catalog/modules/{moduleId}/offers:
+    get:
+      tags: [Catalog]
+      summary: List offers that unlock the specified module.
+      parameters:
+        - $ref: '#/components/parameters/ModuleId'
+      responses:
+        '200':
+          description: Module-specific offer list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferCollection'
+        '404':
+          description: Module not found or unavailable.
+  /api/payments/mock-success:
+    post:
+      tags: [Payments]
+      summary: Dev-only helper to mark a payment as succeeded and enroll modules.
+      description: >-
+        Local-only shortcut that records a succeeded payment against an offer and
+        grants the authenticated student access to every module attached to the offer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentMockSuccessRequest'
+      responses:
+        '200':
+          description: Payment recorded and enrollments granted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentMockSuccessResponse'
+  /api/v1/payments/checkout:
+    post:
+      tags: [Payments]
+      summary: Initiate BaridiMob payment for a selected offer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCheckoutRequest'
+      responses:
+        '201':
+          description: Payment initiated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentCheckoutResponse'
+  /api/v1/payments/webhook:
+    post:
+      tags: [Payments]
+      summary: Receive payment status updates from provider.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentWebhookRequest'
+      responses:
+        '200':
+          description: Webhook processed.
+  /api/v1/enrollments:
+    get:
+      tags: [Enrollment]
+      summary: Retrieve student enrollments.
+      responses:
+        '200':
+          description: Enrollment list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentListResponse'
+    post:
+      tags: [Enrollment]
+      summary: Manually enroll student in a module or offer scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentCreateRequest'
+      responses:
+        '201':
+          description: Enrollment created.
+  /api/v1/lessons/{lessonId}/progress:
+    post:
+      tags: [Enrollment]
+      summary: Update lesson watch progress for current student.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressUpdateRequest'
+      responses:
+        '200':
+          description: Progress recorded.
+  /api/v1/quizzes/{quizId}/attempts:
+    post:
+      tags: [Quizzes]
+      summary: Start a new quiz attempt.
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      responses:
+        '201':
+          description: Attempt created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizAttempt'
+  /api/v1/quizzes/attempts/{attemptId}/complete:
+    post:
+      tags: [Quizzes]
+      summary: Finalize quiz attempt and compute score.
+      parameters:
+        - $ref: '#/components/parameters/QuizAttemptId'
+      responses:
+        '200':
+          description: Attempt results.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResult'
+  /api/v1/modules/{moduleId}/qa:
+    get:
+      tags: [QA]
+      summary: List QA threads for current student.
+      parameters:
+        - $ref: '#/components/parameters/ModuleId'
+      responses:
+        '200':
+          description: Thread listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QaThreadListResponse'
+    post:
+      tags: [QA]
+      summary: Open a new QA thread for a lesson or module context.
+      parameters:
+        - $ref: '#/components/parameters/ModuleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QaThreadCreateRequest'
+      responses:
+        '201':
+          description: Thread created.
+  /api/v1/qa/{threadId}/messages:
+    get:
+      tags: [QA]
+      summary: Retrieve messages in a QA thread.
+      parameters:
+        - $ref: '#/components/parameters/ThreadId'
+      responses:
+        '200':
+          description: Message list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QaMessageListResponse'
+    post:
+      tags: [QA]
+      summary: Send a message in QA thread.
+      parameters:
+        - $ref: '#/components/parameters/ThreadId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QaMessageCreateRequest'
+      responses:
+        '201':
+          description: Message posted.
+  /api/v1/live-sessions:
+    get:
+      tags: [LiveSessions]
+      summary: List upcoming live sessions.
+      responses:
+        '200':
+          description: Live sessions listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LiveSessionListResponse'
+  /api/v1/live-sessions/{sessionId}/register:
+    post:
+      tags: [LiveSessions]
+      summary: Register student for a live session.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '201':
+          description: Registration confirmed.
+  /api/admin/modules:
+    post:
+      tags: [Admin]
+      summary: Create a module (admin-only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminModuleCreateRequest'
+      responses:
+        '201':
+          description: Module created.
+  /api/admin/modules/{moduleId}/lessons:
+    get:
+      tags: [Admin]
+      summary: List lessons for a module (admin).
+      parameters:
+        - $ref: '#/components/parameters/ModuleId'
+      responses:
+        '200':
+          description: Ordered lesson listing.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Lesson'
+    post:
+      tags: [Admin]
+      summary: Create a lesson within a module.
+      parameters:
+        - $ref: '#/components/parameters/ModuleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLessonCreateRequest'
+      responses:
+        '201':
+          description: Lesson created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+  /api/admin/lessons/{lessonId}/video:
+    post:
+      tags: [Admin]
+      summary: Upload a lesson source video and enqueue a transcode job.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AdminLessonVideoUploadRequest'
+      responses:
+        '202':
+          description: Upload accepted and queued for processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLessonVideoUploadResponse'
+        '401':
+          description: Unauthorized.
+        '403':
+          description: Admin permission required.
+  /api/admin/lessons/{lessonId}/resources:
+    get:
+      tags: [Admin]
+      summary: List resources attached to a lesson.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: Resource listing.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LessonResource'
+    post:
+      tags: [Admin]
+      summary: Create a resource for a lesson.
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLessonResourceCreateRequest'
+      responses:
+        '201':
+          description: Resource created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonResource'
+  /api/admin/payments:
+    get:
+      tags: [Admin]
+      summary: List payments for reconciliation and reporting.
+      responses:
+        '200':
+          description: Payment list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPaymentListResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ModuleId:
+      name: moduleId
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Module identifier (numeric primary key).
+    LessonId:
+      name: lessonId
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Lesson identifier (numeric primary key).
+    LessonSegment:
+      name: segment
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: 'segment_\\d+\\.ts'
+      description: HLS segment filename (e.g. `segment_000.ts`).
+    QuizId:
+      name: quizId
+      in: path
+      required: true
+      schema:
+        type: string
+    QuizAttemptId:
+      name: attemptId
+      in: path
+      required: true
+      schema:
+        type: string
+    ThreadId:
+      name: threadId
+      in: path
+      required: true
+      schema:
+        type: string
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+  schemas:
+    PaginatedMeta:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+    AuthLoginRequest:
+      type: object
+      required: [email, password, device_id]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        device_id:
+          type: string
+        device_name:
+          type: string
+        device_info:
+          type: object
+          additionalProperties: true
+    AuthLoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+    AuthRegisterRequest:
+      type: object
+      required: [email, password, first_name, last_name]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone_number:
+          type: string
+    AuthRegisterResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        token:
+          type: string
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+        email:
+          type: string
+        full_name:
+          type: string
+        university_name:
+          type: string
+        faculty:
+          type: string
+        study_level:
+          type: string
+        phone:
+          type: string
+        language:
+          type: string
+        email_verified_at:
+          type: string
+          format: date-time
+        is_active:
+          type: boolean
+        last_login_at:
+          type: string
+          format: date-time
+    ModuleSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        level:
+          type: string
+        semester:
+          type: string
+          nullable: true
+    Module:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        level:
+          type: string
+          nullable: true
+        semester:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        estimated_duration_minutes:
+          type: integer
+          nullable: true
+        thumbnail_url:
+          type: string
+          format: uri
+          nullable: true
+        order_index:
+          type: integer
+        is_published:
+          type: boolean
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonSummary'
+        offers:
+          type: array
+          description: Included when offers relationship is eager-loaded.
+          items:
+            $ref: '#/components/schemas/Offer'
+    PaginatedModuleResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Module'
+        meta:
+          $ref: '#/components/schemas/PaginatedMeta'
+    RecentModuleResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          required: [module]
+          properties:
+            module:
+              $ref: '#/components/schemas/Module'
+            last_lesson:
+              oneOf:
+                - $ref: '#/components/schemas/LessonSummary'
+                - type: 'null'
+            last_viewed_at:
+              type:
+                - string
+                - 'null'
+              format: date-time
+    LessonSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        module_id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        content_type:
+          type: string
+        summary:
+          type: string
+          nullable: true
+        order_index:
+          type: integer
+        is_published:
+          type: boolean
+    Lesson:
+      type: object
+      properties:
+        id:
+          type: integer
+        module_id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        content_type:
+          type: string
+        summary:
+          type: string
+          nullable: true
+        body:
+          type: string
+          nullable: true
+        video_url:
+          type: string
+          format: uri
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+          nullable: true
+        duration_minutes:
+          type: integer
+          nullable: true
+        order_index:
+          type: integer
+        is_published:
+          type: boolean
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        module:
+          $ref: '#/components/schemas/ModuleSummary'
+        resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonResource'
+        download:
+          oneOf:
+            - $ref: '#/components/schemas/LessonDownloadBundle'
+            - type: 'null'
+    LessonResource:
+      type: object
+      properties:
+        id:
+          type: integer
+        lesson_id:
+          type: integer
+        title:
+          type: string
+        resource_type:
+          type: string
+        url:
+          type: string
+          format: uri
+          nullable: true
+        storage_path:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+          nullable: true
+        order_index:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    LessonDownloadBundle:
+      type: object
+      properties:
+        manifest_url:
+          type: string
+          format: uri
+        manifest_expires_at:
+          type: string
+          format: date-time
+        license_token:
+          type: string
+        license_expires_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        file_size_mb:
+          type:
+            - integer
+            - 'null'
+        duration_seconds:
+          type:
+            - integer
+            - 'null'
+        segment_prefix:
+          type:
+            - string
+            - 'null'
+        transcode_status:
+          type: string
+      required: [manifest_url, manifest_expires_at, license_token, transcode_status]
+    LessonLicenseRequest:
+      type: object
+      required: [license_token]
+      properties:
+        license_token:
+          type: string
+          description: JWT minted via the lesson download bundle.
+    LessonLicensePayload:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Base64-encoded AES-128 key.
+        iv:
+          type: string
+          description: Hex-encoded IV applied to all segments.
+        segment_prefix:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        offline_grace_expires_at:
+          type: string
+          format: date-time
+        watermark:
+          type: string
+      required: [key, iv, segment_prefix, expires_at, offline_grace_expires_at, watermark]
+    LessonDownloadCompleteRequest:
+      type: object
+      required: [bytes_downloaded]
+      properties:
+        bytes_downloaded:
+          type: integer
+          minimum: 0
+        bytes_total:
+          type: integer
+          minimum: 0
+          nullable: true
+        checksum:
+          type: string
+          nullable: true
+        network_state:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+    LessonDownloadRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        bytes_downloaded:
+          type:
+            - integer
+            - 'null'
+        bytes_total:
+          type:
+            - integer
+            - 'null'
+        checksum:
+          type:
+            - string
+            - 'null'
+        downloaded_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        license_expires_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    LessonDownloadCompleteResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        download:
+          $ref: '#/components/schemas/LessonDownloadRecord'
+      required: [message, download]
+    LessonAsset:
+      type: object
+      properties:
+        lesson_id:
+          type: integer
+        source_path:
+          type:
+            - string
+            - 'null'
+        manifest_path:
+          type:
+            - string
+            - 'null'
+        segment_prefix:
+          type:
+            - string
+            - 'null'
+        transcode_status:
+          type:
+            - string
+            - 'null'
+        segment_count:
+          type:
+            - integer
+            - 'null'
+        duration_seconds:
+          type:
+            - integer
+            - 'null'
+        file_size_mb:
+          type:
+            - integer
+            - 'null'
+        thumbnail_path:
+          type:
+            - string
+            - 'null'
+        transcode_log:
+          type:
+            - string
+            - 'null'
+        created_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    AdminLessonVideoUploadRequest:
+      type: object
+      required: [video]
+      properties:
+        video:
+          type: string
+          format: binary
+          description: MP4 or QuickTime source file.
+    AdminLessonVideoUploadResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        asset:
+          $ref: '#/components/schemas/LessonAsset'
+      required: [message, asset]
+    Offer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        level:
+          type: string
+        type:
+          type: string
+          description: Offer category (`semester` or `annual`).
+        semester:
+          type: string
+          nullable: true
+        price_cents:
+          type: integer
+        modules_count:
+          type: integer
+          nullable: true
+        modules_titles:
+          type: array
+          items:
+            type: string
+          description: Simple list of module titles included in this offer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    OfferCollection:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Offer'
+    PaymentMockSuccessRequest:
+      type: object
+      required: [offer_id]
+      properties:
+        offer_id:
+          type: integer
+          description: Identifier of the offer to mark as purchased.
+        provider:
+          type: string
+          maxLength: 50
+          nullable: true
+        reference:
+          type: string
+          maxLength: 100
+          nullable: true
+        meta:
+          type: object
+          nullable: true
+          additionalProperties: true
+    PaymentMockSuccessResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        payment:
+          $ref: '#/components/schemas/PaymentMockSuccessPayment'
+        offer:
+          $ref: '#/components/schemas/PaymentMockSuccessOffer'
+        enrolled_module_ids:
+          type: array
+          items:
+            type: integer
+    PaymentMockSuccessPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+        reference:
+          type: string
+        status:
+          type: string
+        provider:
+          type: string
+        amount_cents:
+          type: integer
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+    PaymentMockSuccessOffer:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        level:
+          type: string
+        type:
+          type: string
+          description: Offer category (`semester` or `annual`).
+    PaymentCheckoutRequest:
+      type: object
+      required: [offer_id]
+      properties:
+        offer_id:
+          type: string
+        device_id:
+          type: string
+    PaymentCheckoutResponse:
+      type: object
+      properties:
+        payment_id:
+          type: string
+        status:
+          type: string
+        redirect_url:
+          type: string
+    PaymentWebhookRequest:
+      type: object
+      required: [reference, status]
+      properties:
+        reference:
+          type: string
+        status:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+    EnrollmentListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Enrollment'
+    EnrollmentCreateRequest:
+      type: object
+      required: [module_id]
+      properties:
+        module_id:
+          type: string
+        source:
+          type: string
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+    Enrollment:
+      type: object
+      properties:
+        id:
+          type: string
+        module:
+          $ref: '#/components/schemas/Module'
+        status:
+          type: string
+        access_starts_at:
+          type: string
+          format: date-time
+        access_ends_at:
+          type: string
+          format: date-time
+    ProgressUpdateRequest:
+      type: object
+      properties:
+        watched_seconds:
+          type: integer
+        status:
+          type: string
+    QuizAttempt:
+      type: object
+      properties:
+        id:
+          type: string
+        quiz_id:
+          type: string
+        status:
+          type: string
+    QuizResult:
+      type: object
+      properties:
+        attempt_id:
+          type: string
+        score:
+          type: number
+          format: float
+        passed:
+          type: boolean
+    QaThreadListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/QaThread'
+    QaThreadCreateRequest:
+      type: object
+      required: [lesson_id, question]
+      properties:
+        lesson_id:
+          type: string
+        question:
+          type: string
+    QaThread:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+        lesson_id:
+          type: string
+        last_activity_at:
+          type: string
+          format: date-time
+    QaMessageListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/QaMessage'
+    QaMessageCreateRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+        attachments:
+          type: array
+          items:
+            type: string
+    QaMessage:
+      type: object
+      properties:
+        id:
+          type: string
+        sender_id:
+          type: string
+        message:
+          type: string
+        sent_at:
+          type: string
+          format: date-time
+    LiveSessionListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LiveSession'
+    LiveSession:
+      type: object
+      properties:
+        id:
+          type: string
+        module_id:
+          type: string
+        title:
+          type: string
+        provider:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+    AdminModuleCreateRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        level:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        estimated_duration_minutes:
+          type: integer
+          minimum: 0
+          nullable: true
+        thumbnail_url:
+          type: string
+          format: uri
+          nullable: true
+        order_index:
+          type: integer
+          minimum: 0
+          nullable: true
+        is_published:
+          type: boolean
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+    AdminLessonCreateRequest:
+      type: object
+      required: [title, content_type]
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        content_type:
+          type: string
+          enum: [text, video, audio, download]
+        summary:
+          type: string
+          nullable: true
+        body:
+          type: string
+          nullable: true
+        video_url:
+          type: string
+          format: uri
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+          nullable: true
+        duration_minutes:
+          type: integer
+          minimum: 0
+          nullable: true
+        order_index:
+          type: integer
+          minimum: 0
+          nullable: true
+        is_published:
+          type: boolean
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+    AdminLessonResourceCreateRequest:
+      type: object
+      required: [title, resource_type]
+      properties:
+        title:
+          type: string
+        resource_type:
+          type: string
+          enum: [pdf, video, audio, link, document, other]
+        url:
+          type: string
+          format: uri
+          nullable: true
+        storage_path:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+          nullable: true
+        order_index:
+          type: integer
+          minimum: 0
+          nullable: true
+    AdminPaymentListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+        student_id:
+          type: string
+        reference:
+          type: string
+        amount:
+          type: number
+          format: float
+        status:
+          type: string
+        paid_at:
+          type: string
+          format: date-time

@@ -1,0 +1,2 @@
+- the module has the year ( which is the study level in the user auth ) and speciality fields
+- 

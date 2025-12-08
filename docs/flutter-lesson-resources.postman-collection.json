@@ -1,0 +1,259 @@
+{
+    "info": {
+        "name": "Eazzy Flutter Lesson Resources API",
+        "description": "Postman collection for lesson resources endpoints used in the Flutter app.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+        }
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:8002/api",
+            "type": "string"
+        },
+        {
+            "key": "token",
+            "value": "YOUR_TOKEN",
+            "type": "string"
+        },
+        {
+            "key": "lessonId",
+            "value": "5",
+            "type": "string"
+        },
+        {
+            "key": "resourceId",
+            "value": "1",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "Lesson Thumbnails",
+            "item": [
+                {
+                    "name": "Get Lesson Thumbnail URL",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/lessons/{{lessonId}}/thumbnail",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lessonId}}",
+                                "thumbnail"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Stream Lesson Thumbnail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/lessons/{{lessonId}}/thumbnail/stream",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lessonId}}",
+                                "thumbnail",
+                                "stream"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Download Lesson Thumbnail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/lessons/{{lessonId}}/thumbnail/download",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lessonId}}",
+                                "thumbnail",
+                                "download"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Lesson Resources",
+            "item": [
+                {
+                    "name": "List Lesson Resources",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/lessons/{{lessonId}}/resources",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lessonId}}",
+                                "resources"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Resource Details",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/resources/{{resourceId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "resources",
+                                "{{resourceId}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Download URL",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/resources/{{resourceId}}/download-url",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "resources",
+                                "{{resourceId}}",
+                                "download-url"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Direct Download",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/resources/{{resourceId}}/download",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "resources",
+                                "{{resourceId}}",
+                                "download"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Stream Resource",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/resources/{{resourceId}}/stream",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "resources",
+                                "{{resourceId}}",
+                                "stream"
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

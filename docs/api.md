@@ -10,34 +10,46 @@ Uses Laravel Sanctum for API authentication. Token policy:
 - Single token per user: previous tokens are deleted on login.
 - Tokens are created via Sanctum personal access tokens.
 
-# API Documentation — Simplified Authentication & User Profile
+# API Documentation — Authentication & User Profile
 
 Base URL: `/api`
 
-## New Simplified Authentication Endpoints
+## Authentication Endpoints
 
 ### 1. Login Endpoint
 - **POST** `/auth/login`
 - **Body**:
   ```json
   {
-    "email": "string (required, email format)",
-    "password": "string (required)"
+    "email": "student@example.com",
+    "password": "SecretPass123",
+    "device_id": "ios-uuid-12345",
+    "device_name": "John's iPhone 15",
+    "device_info": {
+      "platform": "ios",
+      "os_version": "17.2",
+      "app_version": "1.4.0"
+    }
   }
   ```
+  - `device_id` is **required** and uniquely identifies the handset; logging in issues one token per user/device and revokes any existing sessions.
+  - `device_name` and `device_info` are optional metadata (objects should be JSON key/value maps).
 - **Response 200**:
   ```json
   {
     "token": "string (Sanctum token)",
     "user": {
       "id": "number",
-      "name": "string",
+      "full_name": "string or null",
       "email": "string",
       "university_name": "string or null",
       "faculty": "string or null",
       "study_level": "string or null",
       "phone": "string or null",
-      "language": "string or null"
+      "language": "string or null",
+      "role": "string",
+      "is_active": "boolean",
+      "last_login_at": "datetime or null"
     }
   }
   ```
@@ -55,9 +67,16 @@ Base URL: `/api`
     "fullname": "string (required)",
     "faculty": "string (required)",
     "study_level": "string (required)",
-    "language": "string (required, max:10)"
+    "language": "string (required, max:10)",
+    "device_id": "string (required, max:191)",
+    "device_name": "string (optional, max:191)",
+    "device_info": {
+      "platform": "android",
+      "app_version": "1.4.0"
+    }
   }
   ```
+  - Device fields follow the same rules as `/auth/login`: `device_id` is mandatory so the new user receives a bound session token; `device_name`/`device_info` are optional metadata objects.
 - **Body** (if authenticated - all optional):
   ```json
   {
@@ -75,7 +94,7 @@ Base URL: `/api`
     "user": {
       "id": "number",
       "university_name": "string",
-      "name": "string",
+      "full_name": "string",
       "faculty": "string",
       "study_level": "string",
       "language": "string"
@@ -90,7 +109,7 @@ Base URL: `/api`
     "user": {
       "id": "number",
       "university_name": "string",
-      "name": "string",
+      "full_name": "string",
       "faculty": "string",
       "study_level": "string",
       "language": "string"
@@ -109,9 +128,16 @@ Base URL: `/api`
     "email": "string (required, email format)",
     "password": "string (required, min 8)",
     "phone": "string (optional, max:20)",
-    "language": "string (optional, max:10)"
+    "language": "string (optional, max:10)",
+    "device_id": "string (required, max:191)",
+    "device_name": "string (optional, max:191)",
+    "device_info": {
+      "platform": "android",
+      "model": "Pixel 9"
+    }
   }
   ```
+  - Device requirements mirror `/auth/login`: `device_id` is mandatory for issuing the first token; metadata keys are optional.
 - **Body** (if authenticated - all optional):
   ```json
   {
@@ -142,7 +168,10 @@ Base URL: `/api`
       "id": "number",
       "email": "string",
       "phone": "string",
-      "language": "string"
+      "language": "string",
+      "role": "string",
+      "is_active": "boolean",
+      "last_login_at": "datetime or null"
     }
   }
   ```
@@ -237,6 +266,171 @@ All profile endpoints require authentication: `Authorization: Bearer <token>`
 
 ---
 
+  ## Catalog & Offers Overview
+
+  ### 7. List Published Modules (Students)
+  - **GET** `/catalog/modules`
+  - Query parameters: `level`, `tag`, `search`, `per_page`, `include_lessons`
+  - Returns paginated module summaries; when `include_lessons=true`, each module embeds published lessons/resources.
+
+  ### 8. Module Detail (Students)
+  - **GET** `/catalog/modules/{module}`
+  - Returns `404` when the module is unpublished.
+  - Response now includes an `offers` array listing semester and annual bundles that unlock the module.
+
+   ### 9. Module Offers
+   - **GET** `/catalog/modules/{module}/offers`
+   - Provides offer data ordered by `offer_type` then `semester`.
+   - Each offer entry includes `modules_count` and a `modules_titles` array (simple list of module names attached to the offer).
+   - Useful for checkout flows where the client only needs pricing and a quick summary of included modules.
+
+  ### 10. Mock Checkout (Dev Only)
+  - **POST** `/payments/mock-success`
+  - Authenticated (Sanctum token + device session middleware)
+  - Payload:
+    ```json
+    {
+      "offer_id": 1,
+      "provider": "mock" , // optional label, defaults to "mock"
+      "reference": "string" , // optional, autogenerated when omitted
+      "meta": { "note": "any JSON" }
+    }
+    ```
+  - Behaviour:
+    - Creates a `payments` record with status `succeeded` and stores the offer price in `amount_cents`.
+    - Enrolls the caller into every module attached to the offer (creates/updates `enrollments`).
+    - Returns the payment snapshot plus the list of module IDs that were unlocked.
+  - Response 200:
+    ```json
+    {
+      "message": "Payment mocked as succeeded. Access granted.",
+      "payment": {
+        "id": 12,
+        "reference": "MOCK-20251110-ABC123",
+        "status": "succeeded",
+        "provider": "mock",
+        "amount_cents": 32000,
+        "paid_at": "2025-11-10T22:55:00+00:00"
+      },
+      "offer": {
+        "id": 3,
+        "name": "First Year - Annual",
+        "level": "first_year",
+        "type": "annual"
+      },
+      "enrolled_module_ids": [1,2,3]
+    }
+    ```
+
+  ### 11. Manage Modules (Admins)
+  - **POST/PATCH** `/admin/modules`
+  - New fields:
+    - `semester` (enum: `first`, `second`) stored alongside `level`.
+    - Optional `offer_ids` array to manually assign the module to existing offers. Omit to auto-sync semester and annual offers based on level.
+
+  ### 12. Seeded Catalogue Snapshot (Nov 2025)
+  - Fresh seeding via `php artisan migrate:fresh --seed` now creates:
+    - Ten curated `first_year` modules (five per semester) with lessons/resources.
+    - Semester bundle priced at `18,000` DZD and an annual bundle at `32,000` DZD for `first_year`.
+    - Additional published modules for `second_year`, `third_year`, and `adult_learning` levels for filtering tests.
+  - Test credentials remain `admin@example.com`, `professor@example.com`, `student@example.com` (password `password`).
+
+## Quiz API Overview
+
+### Quiz Management (Admins)
+- **POST** `/admin/quizzes` - Create quiz for a lesson
+- **PATCH** `/admin/quizzes/{quiz}` - Update quiz
+- **GET** `/admin/quizzes/{quiz}` - Show quiz with questions
+- **DELETE** `/admin/quizzes/{quiz}` - Delete quiz
+- **POST** `/admin/quizzes/{quiz}/questions` - Create question with options
+- **PATCH** `/admin/questions/{question}` - Update question
+- **DELETE** `/admin/questions/{question}` - Delete question
+
+### Quiz Attempts (Students)
+- **POST** `/quizzes/{quiz}/attempts` - Start quiz attempt (requires enrollment)
+- **POST** `/quizzes/{quiz}/attempts/{attempt}/answers` - Submit answer
+- **POST** `/quizzes/{quiz}/attempts/{attempt}/complete` - Complete attempt and get score
+- **GET** `/quizzes/{quiz}/attempts/history` - View attempt history
+
+For detailed documentation including request/response examples, error handling, and business rules, see [quiz-api-endpoints.md](quiz-api-endpoints.md).
+
+## DRM & Offline Downloads
+
+All DRM endpoints require `Authorization: Bearer <token>` plus the `X-Device-Id` header that matches the handset bound during login. Each request flows through the device session middleware, so the API enforces one active device per user.
+
+### Lesson Detail (Download Bundle)
+- **GET** `/catalog/lessons/{lesson}`
+- **Purpose**: Returns lesson metadata alongside a `download_bundle` node containing the `license_token`, manifest URL placeholder, expected segment count, and total bytes so clients can queue downloads.
+- **Response excerpt**:
+  ```json
+  {
+    "data": {
+      "id": 42,
+      "title": "Micro Economics - Week 3",
+      "download_bundle": {
+        "license_token": "c15a7c2b...",
+        "expected_segments": 182,
+        "bytes_total": 734003200,
+        "manifest_url": "/api/lessons/42/manifest?format=hls"
+      }
+    }
+  }
+  ```
+
+### Proxy Lesson Manifest
+- **GET** `/lessons/{lesson}/manifest`
+- **Query**: `format=hls` (default). Additional formats (e.g., DASH) will be added later under the same endpoint.
+- **Headers**: `Accept: application/vnd.apple.mpegurl`, `Authorization`, `X-Device-Id`.
+- **Behaviour**: Generates a short-lived MinIO URL, rewrites the HLS playlist so every `EXTINF` entry points to `/api/lessons/{lesson}/segments/{filename}`, and injects `EXT-X-KEY` tags bound to the current license lease.
+- **Errors**: `404` when the lesson is unpublished/missing assets; `409` while transcoding is still running.
+
+### Issue Lesson License
+- **POST** `/lessons/{lesson}/license`
+- **Body**: `{ "license_token": "tokenFromDownloadBundle" }`
+- **Response 200**:
+  ```json
+  {
+    "data": {
+      "key": "base64 AES-128",
+      "iv": "hex",
+      "segment_prefix": "lessons/42/segments/segment",
+      "expires_at": "2025-12-01T12:00:00Z",
+      "offline_grace_expires_at": "2025-12-08T12:00:00Z",
+      "watermark": "User:123 | Device:****abcd"
+    }
+  }
+  ```
+- **Notes**: Throttled at 10 req/min; responds with `403` when the device fails integrity checks or the user lacks enrollment.
+
+### Stream Segment via Proxy
+- **GET** `/lessons/{lesson}/segments/{segment}` (where `{segment}` matches `segment_\d+\.ts`)
+- **Behaviour**: Validates entitlement and the last license heartbeat before proxying the encrypted TS chunk from MinIO. Returns binary `video/mp2t` and emits `404` if the segment was purged.
+
+### Download Completion Telemetry
+- **POST** `/lessons/{lesson}/downloads/complete`
+- **Body**:
+  ```json
+  {
+    "bytes_downloaded": 734003200,
+    "bytes_total": 734003200,
+    "checksum": "1a79a4d60de6718e8e5b326e338ae533",
+    "network_state": "wifi",
+    "notes": "Auto-download while charging"
+  }
+  ```
+- **Purpose**: Records that the offline package was persisted, reconciles quota usage, and can flag mismatched checksums for manual review.
+
+### Testing The Flow With Postman
+1. **Authenticate** through `/auth/login` (body includes `device_id`). Store the `token` and `device_id` as Postman variables.
+2. **Unlock the lesson** via mock payment or seeded enrollment so download entitlements exist.
+3. **Fetch lesson detail** using `/catalog/lessons/{lesson}` to capture `license_token`, manifest URL, and byte counts.
+4. **Call the manifest proxy** (`GET /lessons/{lesson}/manifest?format=hls`) to inspect playlist rewrites and confirm signed URLs.
+5. **Issue a license** via `/lessons/{lesson}/license` with the token from step 3. Postman can save the AES key/IV for local decrypt tests.
+6. **Download segments** iteratively through `/lessons/{lesson}/segments/segment_000.ts`, `/segment_001.ts`, etc. Use Postman's "Save response" to persist them to disk.
+7. **Send telemetry** using `/lessons/{lesson}/downloads/complete` with the totals you observed.
+
+> **Do I need the Flutter app?** No—the entire DRM-lite workflow is HTTP-based, so Postman/curl can exercise every step. Flutter is only required to validate on-device UX (background downloads, players, offline storage) once the API endpoints are verified.
+
 ## Authentication Flow
 
 ### Authentication Flow:
@@ -256,6 +450,28 @@ POST /api/auth/basic-info
 {
   "university_name": "MIT",
   "fullname": "John Doe",
+ - **POST** `/api/admin/lessons/{lesson}/video`
+ - **Headers**: `Content-Type: multipart/form-data`
+ - **Body fields**:
+   - `video` (file) → MP4/QuickTime source up to 2 GB (configurable via `upload_max_filesize`).
+   - `notes` (optional string) → stored in `lesson_assets.transcode_log` prefix for traceability.
+ - **Behaviour**:
+   1. Stores the uploaded file on the `lesson_assets` disk under `lessons/{lesson_id}/source/{uuid}.mp4`.
+   2. Creates or updates the `lesson_assets` row with `source_path`, sets `transcode_status` to `pending`.
+   3. Dispatches the `TranscodeLesson` queued job on the `media` queue for FFmpeg processing.
+   4. Returns `202 Accepted` with the asset payload so the dashboard can poll status.
+ - **Response 202**:
+   ```json
+   {
+     "data": {
+       "lesson_id": 42,
+       "source_path": "lessons/42/source/9e3a...mp4",
+       "transcode_status": "pending",
+       "segment_count": 0
+     }
+   }
+   ```
+ - **Errors**: 422 validation errors, 409 when another transcode is already running, 413 for oversized uploads.
   "faculty": "Computer Science",
   "study_level": "Bachelor",
   "language": "en"
@@ -286,6 +502,7 @@ Authorization: Bearer <token>
 - Use `Authorization: Bearer <token>` header for protected endpoints.
 - Tokens are Sanctum personal access tokens.
 - Default mail driver is "log" in development (tokens sent to logs).
+- Endpoints that issue tokens (`/auth/login`, `/auth/basic-info`, `/auth/email-password`) require a `device_id`; logging in invalidates prior tokens and revokes older device sessions to enforce one active device per user.
 
 ### Error Handling
 All errors return JSON with appropriate HTTP status codes:
@@ -300,6 +517,7 @@ All errors return JSON with appropriate HTTP status codes:
 ### Database (PostgreSQL)
 - Uses migrations for schema management (not schemaless like MongoDB).
 - Learning objectives stored in separate `learning_objectives` table with foreign key to users.
+- Offers are stored in `offers` (semester/annual) with pivot table `offer_module`; module seeding keeps semester and annual pricing in sync.
 
 ---
 

@@ -1,0 +1,210 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_BASE: ${{ github.repository }}
+
+jobs:
+  build-test-push:
+    name: Build, Test, and Push Docker Images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image-tag: ${{ steps.meta.outputs.tags }}
+      image-digest: ${{ steps.build-app.outputs.digest }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_BASE }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix={{branch}}-
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+
+      - name: Build and push app image
+        id: build-app
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_BASE }}/app:latest,${{ env.REGISTRY }}/${{ env.IMAGE_BASE }}/app:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            APP_ENV=production
+
+      - name: Build and push queue image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_BASE }}/queue:latest,${{ env.REGISTRY }}/${{ env.IMAGE_BASE }}/queue:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            APP_ENV=production
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php-action@v2
+        with:
+          php-version: '8.2'
+          tools: composer:2.7
+
+      - name: Cache composer dependencies
+        uses: actions/cache@v3
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Run Laravel unit tests
+        run: |
+          cp .env.example .env
+          composer install --no-interaction --no-progress
+          php artisan key:generate --no-interaction
+          ./vendor/bin/phpunit tests/Unit --no-coverage
+
+      - name: Save current image tags for rollback
+        run: |
+          echo "APP_IMAGE_SHA=${{ github.sha }}" >> $GITHUB_ENV
+          echo "QUEUE_IMAGE_SHA=${{ github.sha }}" >> $GITHUB_ENV
+
+  deploy:
+    name: Deploy to VPS
+    needs: build-test-push
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Rsync config files to VPS
+        run: |
+          rsync -avz \
+            --delete \
+            --exclude='.*' \
+            --exclude='vendor' \
+            --exclude='node_modules' \
+            --include='docker-compose.yml' \
+            --include='traefik.yml' \
+            --include='.env' \
+            -e "ssh -i ~/.ssh/deploy_key" \
+            . root@${{ secrets.VPS_HOST }}:/root/eazzy_backend/
+
+      - name: Create backup of current state
+        run: |
+          ssh -i ~/.ssh/deploy_key root@${{ secrets.VPS_HOST }} '
+            set -e
+            cd /root/eazzy_backend || exit 1
+
+            # Save current running state
+            docker-compose ps > /tmp/pre-deploy-state.txt || true
+            docker images | grep eazzy_backend > /tmp/pre-deploy-images.txt || true
+
+            echo "Backup of pre-deployment state created"
+          '
+
+      - name: Pull latest images and restart containers
+        id: deploy
+        run: |
+          ssh -i ~/.ssh/deploy_key root@${{ secrets.VPS_HOST }} '
+            set -e
+            cd /root/eazzy_backend || exit 1
+
+            echo "Pulling latest Docker images..."
+            docker-compose pull
+
+            echo "Starting services..."
+            docker-compose up -d
+
+            echo "Waiting for services to stabilize..."
+            sleep 15
+
+            echo "Container status:"
+            docker-compose ps
+          '
+
+      - name: Health check
+        id: health-check
+        timeout-minutes: 5
+        run: |
+          for i in {1..30}; do
+            if curl -f -k https://eazzyedu.xyz/health 2>/dev/null || curl -f -k https://eazzyedu.xyz 2>/dev/null; then
+              echo "✓ Health check passed"
+              exit 0
+            fi
+            echo "Health check attempt $i/30..."
+            sleep 10
+          done
+          echo "✗ Health check failed after 30 attempts"
+          exit 1
+
+      - name: Rollback on failure
+        if: failure() && (steps.deploy.outcome == 'failure' || steps.health-check.outcome == 'failure')
+        run: |
+          echo "⚠ Deployment failed. Rolling back to previous state..."
+          ssh -i ~/.ssh/deploy_key root@${{ secrets.VPS_HOST }} '
+            set -e
+            cd /root/eazzy_backend || exit 1
+
+            echo "Stopping current containers..."
+            docker-compose down || true
+
+            echo "Restarting with previous images..."
+            docker-compose up -d
+
+            echo "Waiting for services to stabilize..."
+            sleep 15
+
+            echo "Current container status:"
+            docker-compose ps
+          '
+          exit 1
+
+      - name: Cleanup
+        if: always()
+        run: |
+          rm -f ~/.ssh/deploy_key
+          ssh-keygen -f "$HOME/.ssh/known_hosts" -R "${{ secrets.VPS_HOST }}" 2>/dev/null || true
+
+      - name: Deployment summary
+        if: success()
+        run: |
+          echo "✅ Deployment completed successfully!"
+          echo "App: ${{ env.REGISTRY }}/${{ env.IMAGE_BASE }}/app:${{ github.sha }}"
+          echo "Queue: ${{ env.REGISTRY }}/${{ env.IMAGE_BASE }}/queue:${{ github.sha }}"
+
+
