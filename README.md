@@ -1,10 +1,20 @@
 # Eazzy Backend API
 
-Laravel 12 API-only backend for a content/learning platform, showcasing **device-scoped auth**, **secure offline delivery (DRM-lite)**, and a **queue-driven media pipeline** running on Docker, PostgreSQL, Redis, and MinIO.
+Laravel 12 **API-only backend** for a content/learning platform, showcasing **device-scoped authentication**, **secure offline delivery (DRM-lite)**, and a **queue-driven media pipeline** running on Docker, PostgreSQL, Redis, and MinIO.
 
-This repository is designed to be read as a production-grade backend sample for technical screeners.
+This repository is intentionally structured to read like a **production-grade backend sample** for technical screeners (mid/senior Laravel).
 
-## Tech Stack
+## Project Overview
+
+At a high level, this service:
+
+- Exposes a **JSON HTTP API** for students, professors, and admins (no coupled frontend).
+- Uses **Sanctum + per-device sessions** to control access to high-value media.
+- Offloads heavy work (FFmpeg transcoding, manifest rewriting) to **background jobs** on a dedicated `media` queue.
+- Delivers lessons as **encrypted HLS streams and offline bundles**, using JWT “licenses” and encrypted keys.
+- Runs in **Docker** with PostgreSQL, Redis, MinIO, a queue worker, and Laravel Octane for high-concurrency traffic.
+
+## Architecture & Tech Stack
 
 - **Framework**: Laravel 12 (PHP 8.2), API-only with Laravel Octane
 - **Auth**: Laravel Sanctum, device-bound sessions, email verification, password reset
@@ -14,6 +24,39 @@ This repository is designed to be read as a production-grade backend sample for 
 - **Media Pipeline**: FFmpeg via queued jobs for encrypted HLS generation
 - **Security**: JWT-based licenses (`firebase/php-jwt`), encrypted media keys (libsodium / Laravel Crypt)
 - **Runtime**: Dockerized dev & prod, separate queue worker, Octane for high concurrency
+
+High-level architecture:
+
+- **HTTP API layer**: Auth, catalog, quizzes, admin authoring, media/DRM endpoints.
+- **Domain layer**: Eloquent models and services for modules, lessons, offers, payments, device sessions, downloads, quizzes.
+- **Async layer**: Laravel queues (Redis/database) for `TranscodeLesson` and queued notifications.
+- **Storage layer**: PostgreSQL for relational data, MinIO/S3 for media, Redis for cache/queues.
+- **Ops tooling**: Docker Compose, environment-specific `.env` presets, deploy docs, and GitHub Actions workflow for deployment.
+
+## Authentication, Authorization & Device Sessions
+
+- **Per-device auth**: Each login associates a Sanctum token with a `DeviceSession` record (device info, IP, UA, rooted/emulator flags).
+- **Middleware enforcement**: `EnsureDeviceSessionIsValid` ensures every authenticated request has a valid device session, revoking tokens and logging security events when sessions are invalid.
+- **Role model**: Roles (`student`, `professor`, `admin`) are enforced in middleware and controllers, backing separate catalog, professor, and admin experiences.
+- **Security logging**: Auth and device events are funneled through `LoggingService` and persisted to `ActivityLog` for auditability.
+
+## Media Pipeline, DRM-Lite & Offline Downloads
+
+- **Transcoding job**: `TranscodeLesson` is a long-running queued job that:
+  - Downloads source video from MinIO/S3.
+  - Invokes FFmpeg to produce **encrypted HLS segments** and a playlist.
+  - Rewrites HLS manifests so all segments are served through API routes, not directly from storage.
+  - Uploads segments and manifests back to object storage and updates `LessonAsset` metadata.
+- **Key management**: `LessonAsset` stores AES keys encrypted with a master key (libsodium / Laravel Crypt), never in plaintext at rest.
+- **License service**: `LessonDownloadService` issues and validates **JWT “license” tokens** bound to `(user, device, lesson)` with TTL and revocation, and tracks `StudentDownload` records per device.
+- **API-level DRM**: Manifest and segment endpoints validate both device session and license before proxying media from MinIO, so raw objects remain private.
+
+## Async Processing, Queues & Performance
+
+- **Queues**: Heavy work (FFmpeg) is moved to a dedicated `media` queue; notifications and other async tasks can use the default queue.
+- **Workers**: A separate queue worker service runs `php artisan queue:work --queue=media,default` in Docker.
+- **Timeouts & failure handling**: Jobs declare explicit timeouts and bubble failures to Laravel’s failed-jobs table, while logging performance metrics via `LoggingService`.
+- **Octane**: The API runs under Laravel Octane to improve throughput and latency for concurrent clients.
 
 ## High-Level Features
 
@@ -63,7 +106,11 @@ This repository is designed to be read as a production-grade backend sample for 
 ./dev.sh status     # Show container status
 ```
 
-## API Endpoints
+## API Surface & Documentation
+
+The API is grouped into clear areas: authentication/profile, student catalog, quizzes, and admin authoring/operations. Full details live in `docs/*.md` and Postman collections under `docs/*.json`; below is a quick index of major endpoints.
+
+### API Endpoints
 
 ### Authentication & Profile
 - `POST /api/auth/login`
@@ -96,7 +143,7 @@ This repository is designed to be read as a production-grade backend sample for 
 - Nested lesson/resource endpoints under `/api/admin/modules/{module}/lessons`
 - Quiz management: `/api/admin/quizzes*` endpoints
 
-## Development Environment
+## Local Development (Docker)
 
 ### Services
 - **App**: Laravel API on port 8002 (includes Octane and queue listeners)
@@ -105,7 +152,7 @@ This repository is designed to be read as a production-grade backend sample for 
 - **Redis**: Redis cache + queue on port 6379
 - **MinIO**: S3-compatible storage on ports 9000/9001 (lesson assets stay private)
 
-### Environment Variables
+### Environment Variables (local example)
 ```env
 APP_ENV=local
 APP_DEBUG=true
@@ -136,7 +183,7 @@ APP_URL=http://localhost:8002
 - Creates `first_year` semester catalogue (10 modules, priced offers), plus additional demo modules across other levels.
 - Demo accounts: `admin@example.com`, `professor@example.com`, `student@example.com` (password `password`).
 
-## Testing
+## Testing & Quality
 
 ### API Testing
 Use the included `test.rest` file with REST client:
@@ -150,7 +197,9 @@ In local/development environment:
 - 4-digit codes instead of 6-digit
 - Instant verification without email
 
-## Production
+## Production Deployment (Docker)
+
+This project includes a **full CI/CD pipeline** and production-ready Docker setup designed for a single VPS behind Traefik.
 
 ### Docker Compose
 ```bash
@@ -168,6 +217,35 @@ MAIL_HOST=your-smtp-host
 MAIL_USERNAME=your-email
 MAIL_PASSWORD=your-password
 ```
+
+### Infrastructure & DevOps
+
+- **Runtime topology**: A single VPS runs Docker Compose services for `app` (Laravel Octane), `queue` (workers), `db` (PostgreSQL), `redis`, `minio`, and `traefik` (reverse proxy + TLS).
+- **Reverse proxy & TLS**: Traefik terminates HTTPS for `eazzyedu.xyz`, manages Let’s Encrypt certificates, and routes traffic to the `app` container on port 8002.
+- **Stateful services**: PostgreSQL, Redis, MinIO, and Traefik certificates use named Docker volumes for persistence (`db_data`, `redis_data`, `minio_data`, `traefik_letsencrypt`).
+- **Environment separation**: `.env.production.example` and `DEPLOYMENT.md` describe production-only settings (strong credentials, MinIO bucket, manifests TTL, etc.), kept out of version control as real secrets.
+
+### CI/CD Pipeline (GitHub Actions → GHCR → VPS)
+
+Deployment is fully automated via GitHub Actions (`.github/workflows/deploy.yml`):
+
+- **Trigger**: Any push to `main` starts the “Deploy Backend” workflow.
+- **Build & test stage**:
+  - Builds two Docker images (`app`, `queue`) with `docker/build-push-action`.
+  - Pushes images to **GitHub Container Registry (GHCR)**, tagged as `latest` and with the commit SHA.
+  - Runs Laravel tests in CI: installs Composer dependencies, generates `APP_KEY`, runs migrations (test DB), and executes PHPUnit; deployment stops if tests fail.
+- **Deploy stage**:
+  - Uses an SSH key (`VPS_SSH_KEY`) and host (`VPS_HOST`) from **GitHub Actions secrets** to connect to your VPS.
+  - `rsync`s only deployment configs (`docker-compose.yml`, `traefik.yml`, `traefik-dynamic.yml`, `.env`) to `/root/eazzy_backend` on the VPS (source code stays in the container images).
+  - Logs into GHCR on the VPS, runs `docker compose pull` and `docker compose up -d` to roll forward to the new images.
+  - Performs a **health check** against `https://eazzyedu.xyz/api/health`; if it fails, a rollback step tears down the new containers and restarts the previous state.
+
+Supporting docs:
+
+- `DEPLOYMENT.md`: end-to-end explanation of the CI/CD pipeline (images, GHCR, Traefik, health checks, rollback).
+- `VPS_SETUP.md`: one-time VPS bootstrap (Docker, Compose, firewall, .env, GHCR auth, log rotation, backups).
+- `DEPLOYMENT_CHECKLIST.md`: detailed pre-flight checklist (tests, secrets, infra, health checks, monitoring).
+- `QUICK_REFERENCE.md`: operational cheat sheet for common maintenance and debugging commands on the VPS.
 
 ## API Documentation
 
@@ -224,6 +302,15 @@ See `docs/offline-video-drm-plan.md` for architecture diagrams and `docs/testing
 - **Rate Limiting**: Throttling on sensitive endpoints
 - **Token Revocation**: All tokens revoked on password reset
 - **Email Enumeration Protection**: Password reset always returns success
+
+## What This Repo Demonstrates
+
+- **Asynchronous & distributed processing**: Clear separation between request/response APIs and heavy FFmpeg/HLS work via Laravel queues and dedicated workers.
+- **Applied security & access control**: Device-scoped Sanctum auth, JWT-based licenses, encrypted media keys, and per-device session enforcement around high-value content.
+- **Media pipeline & DRM design**: Practical implementation of a DRM-lite system with HLS transcoding, manifest rewriting, key management, and offline download workflows.
+- **Production-ready backend architecture**: API-only Laravel 12 service using Octane, Redis, PostgreSQL, MinIO, and queues, wired together for realistic deployment and scaling.
+- **API design & documentation discipline**: Well-structured endpoints, Markdown docs, and Postman collections that make the API approachable for both humans and tools.
+- **Containerized local and prod parity**: Dockerized environments with supporting services (DB, cache, object storage, workers) for reproducible setups and easy onboarding.
 
 ## License
 
