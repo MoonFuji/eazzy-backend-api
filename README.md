@@ -1,8 +1,21 @@
 # Eazzy Backend API
 
-A Laravel API backend with authentication, email verification, and password reset functionality.
+Laravel 12 API-only backend for a content/learning platform, showcasing **device-scoped auth**, **secure offline delivery (DRM-lite)**, and a **queue-driven media pipeline** running on Docker, PostgreSQL, Redis, and MinIO.
 
-## Features
+This repository is designed to be read as a production-grade backend sample for technical screeners.
+
+## Tech Stack
+
+- **Framework**: Laravel 12 (PHP 8.2), API-only with Laravel Octane
+- **Auth**: Laravel Sanctum, device-bound sessions, email verification, password reset
+- **Database**: PostgreSQL
+- **Caching & Queues**: Redis (verification codes, queues), long-running `media` queue for transcoding
+- **Storage**: MinIO/S3 via Flysystem for private lesson assets and HLS segments
+- **Media Pipeline**: FFmpeg via queued jobs for encrypted HLS generation
+- **Security**: JWT-based licenses (`firebase/php-jwt`), encrypted media keys (libsodium / Laravel Crypt)
+- **Runtime**: Dockerized dev & prod, separate queue worker, Octane for high concurrency
+
+## High-Level Features
 
 - **Authentication**: Registration, login, logout with Laravel Sanctum
 - **Email Verification**: 6-digit codes (4-digit in development with bypass)
