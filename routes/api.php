@@ -32,6 +32,11 @@ use App\Http\Controllers\QuizController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+// Health check endpoint (no authentication required)
+Route::get('health', function () {
+    return response()->json(['status' => 'ok', 'timestamp' => now()->toIso8601String()], 200);
+})->name('health');
+
 // Simplified authentication endpoints
 Route::post('auth/login', [AuthController::class, 'login']);
 Route::post('auth/basic-info', [AuthController::class, 'basicInfo']);

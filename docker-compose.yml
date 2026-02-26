@@ -1,14 +1,7 @@
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        APP_ENV: production
-    image: eazzy_backend_app:latest
+    image: ${REGISTRY:-ghcr.io}/${IMAGE_BASE}/app:${IMAGE_TAG:-latest}
     restart: unless-stopped
-    ports:
-      - "8002:8002"
     environment:
       - APP_ENV=production
       - APP_DEBUG=false
@@ -36,11 +29,26 @@ services:
       - redis
       - minio
       - queue
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.app.rule=Host(`eazzyedu.xyz`)"
+      - "traefik.http.routers.app.entrypoints=websecure"
+      - "traefik.http.routers.app.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.app-redirect.rule=Host(`eazzyedu.xyz`)"
+      - "traefik.http.routers.app-redirect.entrypoints=web"
+      - "traefik.http.routers.app-redirect.middlewares=redirect-to-https"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.permanent=true"
+      - "traefik.http.services.app.loadbalancer.server.port=8002"
+      - "traefik.http.services.app.loadbalancer.healthcheck.path=/api/health"
+      - "traefik.http.services.app.loadbalancer.healthcheck.interval=10s"
+      - "traefik.http.services.app.loadbalancer.healthcheck.timeout=3s"
     healthcheck:
-      test: ["CMD", "php", "-v"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8002/api/health || exit 1"]
       interval: 30s
-      timeout: 5s
+      timeout: 10s
       retries: 3
+      start_period: 40s
 
   db:
     image: postgres:15-alpine
@@ -70,12 +78,7 @@ services:
       - app-network
 
   queue:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        APP_ENV: production
-    image: eazzy_backend_queue:latest
+    image: ${REGISTRY:-ghcr.io}/${IMAGE_BASE}/queue:${IMAGE_TAG:-latest}
     command: php artisan queue:work --queue=media,default --sleep=3 --tries=3
     restart: unless-stopped
     depends_on:
@@ -136,10 +139,34 @@ services:
     networks:
       - app-network
 
+  traefik:
+    image: traefik:v3.6.4
+    restart: unless-stopped
+    command:
+      - --configfile=/traefik/traefik.yml
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /root/eazzy_backend/traefik.yml:/traefik/traefik.yml:ro
+      - /root/eazzy_backend/traefik-dynamic.yml:/traefik/traefik-dynamic.yml:ro
+      - traefik_letsencrypt:/letsencrypt
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "traefik", "version"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
 volumes:
   db_data:
   redis_data:
   minio_data:
+
+  traefik_letsencrypt:
 
 networks:
   app-network:
