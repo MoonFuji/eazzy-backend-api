@@ -45,16 +45,34 @@ fi
 chown -R www-data:www-data storage bootstrap/cache || true
 chmod -R 775 storage bootstrap/cache || true
 
-# Optimize caches if artisan exists
 if [ -f artisan ]; then
-  php artisan config:cache || true
-  php artisan route:cache || true
-  php artisan view:cache || true
-  
-  # Check database connection (migrations run manually)
+
+  # Check database connection and auto-migrate on first launch
   echo "Checking database connection..."
-  php artisan migrate:status --no-interaction >/dev/null 2>&1 && echo "Database connected!" || echo "Database not ready - run migrations manually with: ./dev.sh migrate"
-  
+  if php artisan migrate:status --no-interaction >/dev/null 2>&1; then
+    echo "Database connected!"
+
+    # Check if this is the first time (no migrations have run)
+    if [ $(php artisan migrate:status --no-interaction 2>&1 | grep -c "Pending") -gt 0 ]; then
+      echo "Running initial migrations and seeding..."
+      php artisan migrate --force --no-interaction || true
+      php artisan db:seed --force --no-interaction || true
+      echo "Initial setup completed!"
+    else
+      # Check if database tables exist but are empty (fresh start)
+      MIGRATION_COUNT=$(php artisan migrate:status --no-interaction 2>&1 | grep "Ran" | wc -l)
+      if [ "$MIGRATION_COUNT" -eq 0 ]; then
+        echo "Database is empty. Running migrations and seeding..."
+        php artisan migrate --force --no-interaction || true
+        php artisan db:seed --force --no-interaction || true
+        echo "Initial setup completed!"
+      fi
+    fi
+  else
+    echo "Database not ready - migrations will run when database becomes available"
+  fi
+
+
   # Install Octane with RoadRunner if not already installed
   if [ ! -f config/octane.php ]; then
     echo "Installing Octane with RoadRunner..."

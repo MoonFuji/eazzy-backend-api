@@ -1,0 +1,177 @@
+{
+    "info": {
+        "name": "Eazzy Professor Dashboard APIs",
+        "description": "Endpoints for professor dashboard: revenue, enrollments, modules, and stats.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "version": {
+            "major": 1,
+            "minor": 0,
+            "patch": 0
+        }
+    },
+    "item": [
+        {
+            "name": "Dashboard Summary",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{professor_token}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/professor/dashboard",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "professor",
+                        "dashboard"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Monthly Revenue",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{professor_token}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/professor/revenue/monthly?year=2025",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "professor",
+                        "revenue",
+                        "monthly"
+                    ],
+                    "query": [
+                        {
+                            "key": "year",
+                            "value": "2025"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Enrollment Statistics",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{professor_token}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/professor/enrollments/stats",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "professor",
+                        "enrollments",
+                        "stats"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "List Modules",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{professor_token}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/professor/modules?is_published=true&per_page=10",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "professor",
+                        "modules"
+                    ],
+                    "query": [
+                        {
+                            "key": "is_published",
+                            "value": "true"
+                        },
+                        {
+                            "key": "per_page",
+                            "value": "10"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "Show Module",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{professor_token}}"
+                    }
+                ],
+                "url": {
+                    "raw": "{{base_url}}/professor/modules/{{module_id}}",
+                    "host": [
+                        "{{base_url}}"
+                    ],
+                    "path": [
+                        "professor",
+                        "modules",
+                        "{{module_id}}"
+                    ]
+                }
+            }
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8002/api"
+        },
+        {
+            "key": "professor_token",
+            "value": ""
+        },
+        {
+            "key": "module_id",
+            "value": "1"
+        }
+    ]
+}

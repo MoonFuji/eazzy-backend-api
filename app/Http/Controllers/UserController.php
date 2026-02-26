@@ -32,7 +32,20 @@ class UserController extends Controller
             ]);
 
             return response()->json([
-                'user' => $user->only(['id', 'name', 'email', 'email_verified_at', 'university_name', 'faculty', 'study_level', 'phone', 'language']),
+                'user' => $user->only([
+                    'id',
+                    'full_name',
+                    'email',
+                    'email_verified_at',
+                    'university_name',
+                    'faculty',
+                    'study_level',
+                    'phone',
+                    'language',
+                    'role',
+                    'is_active',
+                    'last_login_at',
+                ]),
             ]);
 
         } catch (\Exception $e) {
@@ -46,7 +59,7 @@ class UserController extends Controller
     }
 
     /**
-     * Set basic info (name, university, faculty, study_level, language)
+     * Set basic info (full_name, university, faculty, study_level, language)
      */
     public function setBasicInfo(Request $request): JsonResponse
     {
@@ -55,9 +68,11 @@ class UserController extends Controller
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        $data      = $request->only(['name', 'university_name', 'faculty', 'study_level', 'language']);
+        $data              = $request->only(['name', 'full_name', 'fullname', 'university_name', 'faculty', 'study_level', 'language']);
+        $data['full_name'] = $data['full_name'] ?? $data['fullname'] ?? $data['name'] ?? null;
+        unset($data['name'], $data['fullname']);
         $validator = Validator::make($data, [
-            'name'            => ['nullable', 'string', 'max:255'],
+            'full_name'       => ['nullable', 'string', 'max:255'],
             'university_name' => ['nullable', 'string', 'max:255'],
             'faculty'         => ['nullable', 'string', 'max:255'],
             'study_level'     => ['nullable', 'string', 'max:255'],
@@ -68,7 +83,12 @@ class UserController extends Controller
             return response()->json(['errors' => $validator->errors()], 422);
         }
 
-        $updateData = array_filter($data, fn($v) => $v !== null);
+        $updateData = [];
+        foreach (['full_name', 'university_name', 'faculty', 'study_level', 'language'] as $field) {
+            if (array_key_exists($field, $data) && $data[$field] !== null) {
+                $updateData[$field] = $data[$field];
+            }
+        }
         if (count($updateData) > 0) {
             $user->update($updateData);
         }
@@ -79,7 +99,17 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Basic info updated successfully.',
-            'user'    => $user->only(['id', 'name', 'university_name', 'faculty', 'study_level', 'language']),
+            'user'    => $user->only([
+                'id',
+                'full_name',
+                'university_name',
+                'faculty',
+                'study_level',
+                'language',
+                'role',
+                'is_active',
+                'last_login_at',
+            ]),
         ]);
     }
 

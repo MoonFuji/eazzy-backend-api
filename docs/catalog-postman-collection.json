@@ -1,0 +1,549 @@
+{
+    "info": {
+        "name": "Eazzy Catalog & Module APIs",
+        "description": "Admin authoring and student catalog endpoints for modules, lessons, and lesson resources.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "version": {
+            "major": 1,
+            "minor": 2,
+            "patch": 0
+        }
+    },
+    "item": [
+        {
+            "name": "Admin Authoring",
+            "item": [
+                {
+                    "name": "Create Module",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Building Your First Budget\",\n  \"subtitle\": \"Plan monthly finances\",\n  \"description\": \"Step-by-step budgeting fundamentals\",\n  \"level\": \"first_year\",\n  \"semester\": \"first\",\n  \"tags\": [\"finance\", \"budget\"],\n  \"estimated_duration_minutes\": 90,\n  \"thumbnail_url\": \"https://cdn.example.com/thumbnails/budgeting.png\",\n  \"order_index\": 1,\n  \"is_published\": true,\n  \"offer_ids\": [1, 2]\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/admin/modules",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "modules"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "List Modules",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/modules?tag=finance,budget&is_published=true",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "modules"
+                            ],
+                            "query": [
+                                {
+                                    "key": "tag",
+                                    "value": "finance,budget"
+                                },
+                                {
+                                    "key": "is_published",
+                                    "value": "true"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Show Module (Admin)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/modules/{{module_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "modules",
+                                "{{module_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Lesson",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Why Budgets Matter\",\n  \"content_type\": \"video\",\n  \"summary\": \"Key benefits of budgeting\",\n  \"body\": \"<p>Detailed lesson content</p>\",\n  \"video_url\": \"https://cdn.example.com/videos/budgets.mp4\",\n  \"metadata\": {\n    \"reading_time_minutes\": 5\n  },\n  \"duration_minutes\": 6,\n  \"order_index\": 0,\n  \"is_published\": true\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/admin/modules/{{module_id}}/lessons",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "modules",
+                                "{{module_id}}",
+                                "lessons"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "List Lessons (Admin)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/admin/modules/{{module_id}}/lessons",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "modules",
+                                "{{module_id}}",
+                                "lessons"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Lesson Resource",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Budget Template PDF\",\n  \"resource_type\": \"pdf\",\n  \"storage_path\": \"lessons/templates/budget.pdf\",\n  \"order_index\": 0\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/admin/lessons/{{lesson_id}}/resources",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "lessons",
+                                "{{lesson_id}}",
+                                "resources"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Student Catalog",
+            "item": [
+                {
+                    "name": "List Published Modules",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalog/modules?level=first_year&tag=finance&search=budget&per_page=12",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalog",
+                                "modules"
+                            ],
+                            "query": [
+                                {
+                                    "key": "level",
+                                    "value": "beginner"
+                                },
+                                {
+                                    "key": "tag",
+                                    "value": "finance"
+                                },
+                                {
+                                    "key": "search",
+                                    "value": "budget"
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "12"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Module Offers",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalog/modules/{{module_id}}/offers",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalog",
+                                "modules",
+                                "{{module_id}}",
+                                "offers"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "List My Modules",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalog/my-modules?per_page=12",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalog",
+                                "my-modules"
+                            ],
+                            "query": [
+                                {
+                                    "key": "per_page",
+                                    "value": "12"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Recent Module",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalog/modules/recent",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalog",
+                                "modules",
+                                "recent"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Show Module (Student)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalog/modules/{{module_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalog",
+                                "modules",
+                                "{{module_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Show Lesson (Student)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalog/lessons/{{lesson_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalog",
+                                "lessons",
+                                "{{lesson_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Lesson Thumbnail URL",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lessons/{{lesson_id}}/thumbnail",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lesson_id}}",
+                                "thumbnail"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Stream Lesson Thumbnail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lessons/{{lesson_id}}/thumbnail/stream",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lesson_id}}",
+                                "thumbnail",
+                                "stream"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Download Lesson Thumbnail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/lessons/{{lesson_id}}/thumbnail/download",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "lessons",
+                                "{{lesson_id}}",
+                                "thumbnail",
+                                "download"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Mock Payment Success",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{student_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"offer_id\": 1,\n  \"provider\": \"mock\",\n  \"reference\": \"MOCK-TEST-123\",\n  \"meta\": {\n    \"note\": \"Dev test payment\"\n  }\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/payments/mock-success",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "payments",
+                                "mock-success"
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8002/api"
+        },
+        {
+            "key": "admin_token",
+            "value": ""
+        },
+        {
+            "key": "student_token",
+            "value": ""
+        },
+        {
+            "key": "module_id",
+            "value": "1"
+        },
+        {
+            "key": "lesson_id",
+            "value": "1"
+        },
+        {
+            "key": "module_id",
+            "value": "1"
+        }
+    ]
+}

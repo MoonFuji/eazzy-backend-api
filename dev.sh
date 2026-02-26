@@ -97,6 +97,13 @@ migrate() {
     print_success "Migrations completed!"
 }
 
+# Function to force remigration with seeding
+remigrate_fresh() {
+    print_status "Force refreshing database with migrations and seeding..."
+    docker-compose exec app php artisan migrate:fresh --seed --force
+    print_success "Database refreshed and seeded!"
+}
+
 # Function to clear caches
 clear_cache() {
     print_status "Clearing caches..."
@@ -126,17 +133,18 @@ show_help() {
     echo "Usage: ./dev.sh [command]"
     echo ""
     echo "Commands:"
-    echo "  start     Start development environment"
-    echo "  stop      Stop development environment"
-    echo "  restart   Restart development environment"
-    echo "  logs      Show application logs"
-    echo "  exec      Execute command in container (e.g., ./dev.sh exec bash)"
-    echo "  install   Install dependencies"
-    echo "  migrate   Run database migrations"
-    echo "  clear     Clear all caches"
-    echo "  test      Run tests"
-    echo "  status    Show container status"
-    echo "  help      Show this help message"
+    echo "  start        Start development environment"
+    echo "  stop         Stop development environment"
+    echo "  restart      Restart development environment"
+    echo "  logs         Show application logs"
+    echo "  exec         Execute command in container (e.g., ./dev.sh exec bash)"
+    echo "  install      Install dependencies"
+    echo "  migrate      Run database migrations"
+    echo "  remigrate    Force refresh database with migrations and seeding"
+    echo "  clear        Clear all caches"
+    echo "  test         Run tests"
+    echo "  status       Show container status"
+    echo "  help         Show this help message"
     echo ""
     echo "Examples:"
     echo "  ./dev.sh start"
@@ -168,6 +176,9 @@ case "${1:-start}" in
         ;;
     migrate)
         migrate
+        ;;
+    remigrate)
+        remigrate_fresh
         ;;
     clear)
         clear_cache
